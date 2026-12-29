@@ -116,7 +116,7 @@ export async function loadHand(base, feet) {
 export const patchHeight = (x, z) => -(x * x) / 150 - (z * z) / 320;
 
 export function makePatch(feet) {
-  const geometry = new THREE.PlaneGeometry(150, 150, 96, 96).rotateX(-Math.PI / 2);
+  const geometry = new THREE.PlaneGeometry(150, 150, 48, 48).rotateX(-Math.PI / 2);
   const p = geometry.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, SKIN_Y - 0.02 + patchHeight(p.getX(i), p.getZ(i)));
   geometry.computeVertexNormals();

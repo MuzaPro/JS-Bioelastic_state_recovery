@@ -25,7 +25,7 @@ function normalAt(x, z) {
 // A flat, meandering ribbon along +x, centred on the origin.
 function ribbon() {
   const pts = [];
-  const N = 90;
+  const N = 60;
   const half = 1.95;
   for (let i = 0; i <= N; i++) {
     const t = i / N;
@@ -64,10 +64,10 @@ export function makeArray(mat) {
   const pieces = [
     ['adhesive', mat.elastomer], ['harnessRing', mat.resin], ['harnessTop', mat.resin], ['base', mat.iron],
     ['sleeve', mat.iron], ['bobbin', mat.resin], ['membrane', cap],
-  ].map(([k, m]) => ({ g: revolve(k === 'adhesive' ? [[2.05, -0.4], [5.7, -0.4], [5.7, 0], [2.05, 0]] : o[k], m, m, { segments: 48 }).geometry, m, k }));
+  ].map(([k, m]) => ({ g: revolve(k === 'adhesive' ? [[2.05, -0.4], [5.7, -0.4], [5.7, 0], [2.05, 0]] : o[k], m, m, { segments: 36 }).geometry, m, k }));
   for (let i = 0; i < 6; i++) {
     const c = ((i + 0.5) * Math.PI) / 3;
-    pieces.push({ g: revolve(o.harnessPost, mat.resin, mat.resin, { from: c - 0.26, to: c + 0.26, segments: 6, bevel: 0.04 }).geometry, m: mat.resin });
+    pieces.push({ g: revolve(o.harnessPost, mat.resin, mat.resin, { from: c - 0.26, to: c + 0.26, segments: 2, bevel: 0.04 }).geometry, m: mat.resin });
   }
   let caps;
   const meshes = pieces.map(({ g, m, k }) => {
@@ -85,7 +85,7 @@ export function makeArray(mat) {
     if (j > i && Math.abs(Math.hypot(a.x - b.x, a.z - b.z) - PITCH) < 0.1) wires.push([a, b]);
   }));
   const wire = new THREE.InstancedMesh(ribbon(), amber, wires.length);
-  wire.castShadow = wire.receiveShadow = true;
+  wire.receiveShadow = true;
   wire.frustumCulled = false;
   group.add(wire);
 

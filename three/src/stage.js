@@ -138,6 +138,21 @@ export function makeStage(canvas, { maxPixels = 3.2e6, shadow = 2048 } = {}) {
   let W = 1;
   let H = 1;
   let n = 0;
+  // Weak devices: the moving picture is drawn smaller and enlarged, and sharpens at rest.
+  const STEPS = [1, 0.75, 0.55, 0.4];
+  let step = 0;
+  let scale = 1;
+  let samples = REST_SAMPLES;
+  let movedAt = 0;
+  let lastMove = 0;
+  let wasMoving = false;
+  let typical = 16;
+  let counted = 0;
+  const setScale = (s) => {
+    scale = s;
+    [frame, sum, next].forEach((t) => t.setSize(Math.max(1, Math.round(W * s)), Math.max(1, Math.round(H * s))));
+    n = 0;
+  };
 
   function aim(l, dir) {
     const d = view.reach * 2.2;
@@ -159,20 +174,44 @@ export function makeStage(canvas, { maxPixels = 3.2e6, shadow = 2048 } = {}) {
     scene,
     camera,
     view,
-    get resting() { return n >= REST_SAMPLES; },
+    get resting() { return n >= samples; },
+    get pace() { return { step, typical, samples }; },
     resize(w, h, ratio) {
       const r = Math.min(ratio, Math.sqrt(maxPixels / (w * h)));
       renderer.setPixelRatio(r);
       renderer.setSize(w, h, false);
       W = Math.round(w * r);
       H = Math.round(h * r);
-      [frame, sum, next].forEach((t) => t.setSize(W, H));
-      n = 0;
+      setScale(1);
     },
     // moving: start again from one plain frame. Otherwise add one more sample.
     draw(moving) {
-      if (moving) n = 0;
-      if (n >= REST_SAMPLES) return;
+      const t = performance.now();
+      if (moving) {
+        const gap = t - lastMove;
+        lastMove = movedAt = t;
+        // Only frames that follow each other count, not the pause between two moves.
+        if (wasMoving && gap < 1500) {
+          typical += (gap - typical) * 0.2;
+          if (++counted > 8) {
+            const was = step;
+            if (typical > 34 && step < STEPS.length - 1) step++;
+            else if (typical < 18 && step > 0 && counted > 240) step--;
+            if (step !== was) counted = 0;
+          }
+        }
+        // A slow device gets fewer light samples at rest, so it stays responsive.
+        samples = [REST_SAMPLES, 40, 20, 10][step];
+        if (scale !== STEPS[step]) setScale(STEPS[step]);
+        n = 0;
+        wasMoving = true;
+      } else if (scale < 1) {
+        wasMoving = false;
+        if (t - movedAt < 140) return;
+        setScale(1);
+      }
+      if (!moving) wasMoving = false;
+      if (n >= samples) return;
       const i = n;
       let jx = 0;
       let jy = 0;
@@ -207,7 +246,7 @@ export function makeStage(canvas, { maxPixels = 3.2e6, shadow = 2048 } = {}) {
       mix.uniforms.w.value = w;
       pass(mix, next);
       [sum, next] = [next, sum];
-      show.uniforms.a.value = sum.texture;
+      show.uniforms.a.value = scale < 1 ? frame.texture : sum.texture;
       pass(show, null);
       n++;
     },

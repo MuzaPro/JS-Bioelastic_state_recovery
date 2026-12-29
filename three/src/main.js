@@ -390,7 +390,7 @@ async function start() {
   }
 
   function tick(t) {
-    const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+    const dt = Math.min(0.3, (t - last) / 1000 || 0.016);
     last = t;
     let moving = dirty;
     dirty = false;
@@ -411,7 +411,7 @@ async function start() {
         moving = true;
       }
     }
-    if (actuator.step(dt)) moving = true;
+    for (let left = dt; left > 0; left -= 0.03) if (actuator.step(Math.min(0.03, left))) moving = true;
     if (stepCue(dt)) moving = true;
     if (highlight(dt)) moving = true;
     pressed.forEach((p, i) => {
