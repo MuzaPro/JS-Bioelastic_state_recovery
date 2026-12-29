@@ -39,7 +39,7 @@ html, body { margin: 0; height: 100%; background: #fff; }
 .haptic-title { margin: 0 0 14px; font-size: clamp(26px, 2.5vw, 36px); line-height: 1.18; font-weight: 500; letter-spacing: -.01em; text-wrap: balance; }
 .haptic-text { margin: 0; text-wrap: pretty; }
 .haptic-more { display: none; }
-.haptic-hint { margin: 16px 0 0; font-size: 14px; color: var(--soft); }
+.haptic-hint { margin: 16px 0 0; padding-left: 12px; border-left: 2px solid var(--accent); font-size: 15px; line-height: 1.45; color: var(--ink); }
 
 .haptic-controls { margin-top: 22px; }
 .haptic-buttons { display: flex; align-items: center; gap: 8px; }
@@ -72,6 +72,17 @@ html, body { margin: 0; height: 100%; background: #fff; }
 .force text { font-size: 14px; font-weight: 500; }
 .force-skin { stroke: var(--ink); fill: var(--ink); }
 .force text { stroke: none; }
+
+.guide .dot { fill: #fff; stroke: var(--accent); stroke-width: 3; }
+.guide .pulse { fill: none; stroke: var(--accent); stroke-width: 2; animation: haptic-pulse 2.2s ease-out infinite; }
+@keyframes haptic-pulse { 0% { transform: scale(.6); opacity: .9; } 70%, 100% { transform: scale(2.3); opacity: 0; } }
+.pill { pointer-events: auto; cursor: pointer; }
+.pill rect { fill: #fff; stroke: #b9bfc6; }
+.pill:hover rect { stroke: var(--ink); }
+.pill text { font-size: 14px; font-weight: 500; fill: var(--ink); }
+.finger { pointer-events: none; }
+.finger path { fill: #fff; stroke: var(--ink); stroke-width: 1.1; stroke-linejoin: round; }
+.finger .ripple { fill: rgb(185 79 28 / .22); stroke: var(--accent); stroke-width: 1.5; }
 
 .field path { fill: none; stroke-linejoin: round; }
 .field .halo { stroke: #fff; stroke-width: 3.6; opacity: .5; }
@@ -148,4 +159,4 @@ html, body { margin: 0; height: 100%; background: #fff; }
   .haptic-copy:not(.is-open) figure { display: none; }
   .haptic-cite { order: 3; padding: 16px 20px 20px; flex-wrap: wrap; gap: 6px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .haptic * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .haptic * { transition: none !important; animation: none !important; } }

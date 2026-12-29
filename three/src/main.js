@@ -8,12 +8,16 @@ import { makeOverlay } from './overlay.js';
 import { makeGraph } from './graph.js';
 import { loadField, makeFieldView } from './field.js';
 import { STATES, LABELS } from './content.js';
+import { makeGuide, press, part } from './guide.js';
 
 const $ = (s) => document.querySelector(s);
 const root = $('.haptic');
 const canvas = $('.haptic-canvas');
 const assets = new URL('assets/', document.baseURI);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const touch = matchMedia('(pointer: coarse)').matches;
+const Click = touch ? 'Tap' : 'Click';
+const say = (s) => s.replace('{Click}', Click).replace('{pointer}', touch ? 'your finger' : 'the mouse');
 
 // One set of numbers describes a view. Moving between any two views blends these numbers,
 // so no view has to pass through another.
@@ -51,6 +55,61 @@ async function start() {
   const fieldView = makeFieldView($('.haptic-labels'), field);
   const overlay = makeOverlay($('.haptic-labels'));
   const graph = makeGraph($('.haptic-graph'));
+
+  // What the finger shows in each view, and where. Times in seconds.
+  const FRONT = UNITS.reduce((b, u, i) => (u.c === 0 && u.z > UNITS[b].z ? i : b), 0);
+  const swing = (t) => Math.sin(part(t, 0.6, 2.8) * Math.PI * 2);
+  const SWING = 58; // px
+  const tap = (t) => ({ down: press(t, 0.75, 1.15) });
+  const once = (t, f) => { if (t > 0.85 && !once.did) { once.did = true; f(); } };
+  const guide = makeGuide($('.haptic-labels'), [
+    {
+      label: `${Click} to look inside`, offset: [0, -58], length: 3.4,
+      at: (v) => v.set(0, 5, 0),
+      play: (t) => { turn.tx = -swing(t) * SWING * 0.005; },
+      end: () => { turn.tx = 0; },
+      move: (t) => ({ free: [0.46, 0.62], x: swing(t) * SWING, down: press(t, 0.35, 2.85) }),
+      act: () => go(1),
+    },
+    {
+      label: `${Click} a part`, offset: [0, -34], length: 2.8,
+      at: (v) => v.set(0, 2, 3).add(device.parts.coil.position),
+      play: (t) => { hoverPart = t > 0.85 && t < 2.3 ? 'coil' : null; },
+      end: () => { hoverPart = null; },
+      move: tap,
+      act: () => { hoverPart = 'coil'; wake(); },
+    },
+    {
+      label: 'Drag down', offset: [0, 150], offsetSmall: [0, 96], length: 3,
+      at: (v) => v.set(0, 1.9 + TRAVEL - actuator.shown, 0.8),
+      free: () => actuator.x < 0.02 && actuator.pulse <= 0 && !actuator.vibrating,
+      play: (t) => {
+        // As far as 0.95 mm, so that the skin pushes it back.
+        actuator.held = t < 2;
+        if (t < 2) actuator.x = 0.95 * part(t, 0.7, 1.7);
+      },
+      end: () => { actuator.held = false; },
+      move: (t) => ({ down: press(t, 0.45, 2) }),
+      act: () => actuator.toggle(),
+    },
+    {
+      label: `${Click} any unit`, offset: [0, 66], length: 2.4,
+      at: (v) => v.set(UNITS[FRONT].x, 6.5, UNITS[FRONT].z),
+      play: (t) => { goal[FRONT] = t > 0.85 && t < 1.7 ? 1 : 0; },
+      end: () => { goal[FRONT] = 0; },
+      move: tap,
+      act: () => { goal[FRONT] = 1; wake(); },
+    },
+    {
+      label: `${Click} a window`, offset: [0, -30], length: 1.9,
+      at: (v) => windows.panes[2].g.getWorldPosition(v),
+      free: () => !cue,
+      start: () => { once.did = false; },
+      play: (t) => once(t, () => send(2)),
+      move: tap,
+      act: () => send(2),
+    },
+  ], { calm });
 
   // state
   const now = { ...VIEWS[0], hand: 0, solid: 0 }; // solid: opacity of the hand
@@ -101,8 +160,7 @@ async function start() {
     if (i !== 3) goal.fill(0);
     if (i !== 4) cue = null;
     paintText(changed || instant, focus);
-    clearTimeout(go.demo);
-    if (i === 4 && !instant) go.demo = setTimeout(() => current === 4 && !cue && send(2), length * 1000 + 500);
+    guide.enter(i);
     wake();
   }
 
@@ -132,7 +190,7 @@ async function start() {
       expand(false);
       $('.haptic-title').textContent = s.title;
       $('.haptic-text').textContent = s.text;
-      $('.haptic-hint').textContent = s.hint;
+      $('.haptic-hint').textContent = say(s.hint);
       $('.haptic-controls').hidden = s.id !== 'mechanism';
       copy.classList.remove('is-changing');
       measure();
@@ -151,8 +209,8 @@ async function start() {
 
   const switchButton = $('.haptic-switch');
   const vibrateButton = $('.haptic-vibrate');
-  switchButton.addEventListener('click', () => { actuator.toggle(); wake(); });
-  vibrateButton.addEventListener('click', () => { actuator.vibrating = !actuator.vibrating; wake(); });
+  switchButton.addEventListener('click', () => { guide.done(); actuator.toggle(); wake(); });
+  vibrateButton.addEventListener('click', () => { guide.done(); actuator.vibrating = !actuator.vibrating; wake(); });
   function paintControls() {
     const down = actuator.x > 1;
     const label = actuator.pulse > 0 ? (actuator.coil > 0 ? 'Pressing…' : 'Releasing…') : down ? 'Release' : 'Press';
@@ -244,6 +302,7 @@ async function start() {
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button) return;
+    guide.done();
     const hit = target(e);
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: turn.tx, ty: turn.ty, hit, moved: false, x0: actuator.x };
     canvas.setPointerCapture(e.pointerId);
@@ -452,6 +511,7 @@ async function start() {
       }
     }
     for (let left = dt; left > 0; left -= 0.03) if (actuator.step(Math.min(0.03, left))) moving = true;
+    if (guide.step(dt, clock >= 1)) moving = true;
     if (stepCue(dt)) moving = true;
     if (highlight(dt)) moving = true;
     pressed.forEach((p, i) => {
@@ -481,12 +541,13 @@ async function start() {
       paintControls();
     }
     stage.draw(moving);
+    guide.draw({ camera, layout });
 
     if (current === 2 && now.cut > 2 && !calm.matches) {
       fieldView.travel(dt);
       if (onScreen && !document.hidden) return void requestAnimationFrame(tick);
     }
-    if ((moving || !stage.resting) && onScreen && !document.hidden) requestAnimationFrame(tick);
+    if ((moving || !stage.resting || guide.waiting) && onScreen && !document.hidden) requestAnimationFrame(tick);
     else running = false;
   }
 
@@ -500,7 +561,7 @@ async function start() {
     root.classList.add('is-still');
   });
   // For tests and screenshots.
-  window.haptic = { fieldView, now, units: UNITS, camera, windows, go, send, actuator, stage, goal, wake, turn };
+  window.haptic = { guide, fieldView, now, units: UNITS, camera, windows, go, send, actuator, stage, goal, wake, turn };
 }
 
 start().catch((error) => {

@@ -40,6 +40,7 @@ export function makeOverlay(svg) {
       o.labels.forEach((l, i) => {
         if (!marks[i]) {
           const g = el('g', svg, { class: 'label' });
+          svg.prepend(g); // under the guide
           marks[i] = { g, line: el('path', g), dot: el('circle', g, { r: 2 }), name: el('text', g, { class: 'name' }), note: el('text', g, { class: 'note' }) };
           marks[i].name.textContent = l.name;
           marks[i].note.textContent = l.note;
