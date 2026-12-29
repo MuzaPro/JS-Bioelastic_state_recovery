@@ -1,183 +1,32 @@
-# Bioelastic State Recovery - Interactive Scientific Communication Platform
+# Bioelastic haptic transducer
 
-An interactive web platform that transforms static scientific publications into immersive, cinematic experiences. This project showcases breakthrough haptic transducer research published in Nature through stunning visual storytelling.
+An interactive 3D model of the bistable transducer in [Bioelastic state recovery for haptic sensory substitution](https://doi.org/10.1038/s41586-024-08155-9), *Nature*, 2024. By [Muza Science](https://www.muzascience.com/). It needs no server code, no accounts and no outside requests.
 
-## 🎬 Project Vision
+- **Live:** https://muzapro.github.io/JS-Bioelastic_state_recovery/
+- **The first version (2025),** made of rendered animations: https://muzapro.github.io/JS-Bioelastic_state_recovery/archive/2025/ ([files](archive/2025))
 
-**Goal**: Create a cinematic-quality interactive platform that attracts top graduate students and impresses grant review panels through exceptional visual communication.
+## Put it on a site
 
-**Approach**: Simplified, visual-first strategy prioritizing stunning Blender animations with professional color grading over complex technical features.
+Copy `index.html`, `haptic.js`, `haptic.css`, `LICENSES.txt` and `assets/` into one folder, for example `/haptic/`. The other files are only needed for changes. Then embed it:
 
-**Live Demo:** [Transducer Introduction](https://muzapro.github.io/practice-zone/bistable_transducer/transducer.html) 
-
-**Original Research**: [Nature Publication - Bioelastic state recovery for haptic sensory substitution](https://doi.org/10.1038/s41586-024-08155-9)
-
-## 🎯 Target Audience
-
-- **Prospective Graduate Students** evaluating research opportunities
-- **Grant Review Panels** assessing research quality and communication excellence  
-- **Academic Peers & Collaborators** exploring potential partnerships
-- **Scientific Community** interested in innovative communication methods
-
-## ✨ Features
-
-### Interactive 5-State Journey
-- **State 1**: Transducer Overview - "Breakthrough Haptic Technology"
-- **State 2**: Component Deep-dive - "Precision Engineering" 
-- **State 3**: Physics Interaction - "Interactive Bistable Mechanics"
-- **State 4**: System Integration - "Scalable Haptic Arrays"
-- **State 5**: Real-world Application - "Assistive Technology in Action"
-
-### Cinematic Production Quality
-- **Blender Cycles rendering** with professional lighting
-- **DaVinci Resolve color grading** for cinematic aesthetics
-- **Smooth 25fps transitions** (1 second each)
-- **Minimalist, scientific accuracy** with visual appeal
-- **Mobile-responsive design** for conference presentations
-
-## 🛠️ Technology Stack
-
-- **Animations**: Blender → DaVinci Resolve → WebM
-- **Frontend**: Vanilla HTML5, CSS3, JavaScript
-- **Video Playback**: HTML5 `<video>` elements
-- **Deployment**: GitHub Pages
-- **Styling**: Custom CSS with responsive design
-
-## 📁 Project Structure
-
-```
-├── index.html                 # Main entry point
-├── states/
-│   ├── state1.html           # Individual state content
-│   ├── state2.html
-│   ├── state3.html
-│   ├── state4.html
-│   └── state5.html
-├── assets/
-│   └── animations/
-│       ├── state1-to-state2.webm
-│       ├── state2-to-state3.webm
-│       ├── state1-to-state4.webm
-│       └── state4-to-state5.webm
-├── css/
-│   ├── variables.css         # Color/font system
-│   ├── base.css             # Typography and layout
-│   └── state-machine.css    # State-specific styles
-├── js/
-│   ├── config.js            # Global settings
-│   ├── state-machine.js     # Navigation logic
-│   └── animation-player.js  # Video control
-└── docs/
-    └── development-plan.md   # Complete project specifications
+```html
+<iframe src="/haptic/" title="Interactive model of the bioelastic haptic transducer"
+        style="width:100%;height:clamp(690px,100svh,820px);border:0" loading="lazy"></iframe>
 ```
 
-## 🎨 Created by Muza Productions
+Add `#design`, `#mechanism`, `#layout` or `#use` to the address to open on that view.
+It must be served over http(s); it does not open from a double-click.
 
-**Transforming Scientific Complexity into Visual Clarity**
+## Change it
 
-Muza Productions specializes in creating cinematic-quality scientific animations that balance technical accuracy with visual storytelling. Our approach combines:
+- Text: `src/content.js`. The titles and paragraphs are the ones on flavinlab.io/research.
+- Look: `haptic.css`, and the light in `src/stage.js`.
+- After changing anything in `src/`: `npm install`, then `npm run build`.
 
-- **Strategic Animation**: Peer-to-peer scientific communication with cinematic production values
-- **Interactive Experiences**: User-paced concept exploration with professional presentation quality
-- **Academic Integration**: Seamless embedding in research websites and grant applications
+## What is measured and what is schematic
 
-### Our Philosophy
-*"The feeling of understanding is just as important as the understanding itself."*
-
-We create experiences that make complex scientific concepts feel accessible while preserving their technical integrity and presenting them with the visual sophistication that modern academic audiences expect.
-
-**Website**: [https://www.muzascience.com/](https://www.muzascience.com/)  
-**GitHub**: [https://github.com/MuzaPro](https://github.com/MuzaPro)
-
-## 🚀 Quick Start
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/MuzaPro/JS-Bioelastic_state_recovery.git
-   cd JS-Bioelastic_state_recovery
-   ```
-
-2. **Serve locally**
-   ```bash
-   # Using Node.js
-   npx http-server -p 8000
-   
-   # Using Python
-   python -m http.server 8000
-   
-   # Using VS Code Live Server
-   # Right-click on index.html → Open with Live Server
-   ```
-
-3. **View in browser**
-   ```
-   http://localhost:8000
-   ```
-
-## 📋 Development Status
-
-### Week 1: Foundation ✅
-- [x] Project structure setup
-- [x] Core concept and content planning
-- [ ] First transition animation (State 1 → State 2)
-- [ ] Basic HTML/CSS framework
-- [ ] Simple state machine logic
-
-### Week 2: Content Integration
-- [ ] Complete all 4 transition animations
-- [ ] Implement all state content and navigation
-- [ ] Responsive design and mobile optimization
-- [ ] Cross-browser testing
-
-### Week 3: Polish & Launch
-- [ ] Performance optimization
-- [ ] Academic citation integration
-- [ ] GitHub Pages deployment
-- [ ] Documentation and user testing
-
-## 🎬 Animation Specifications
-
-- **Duration**: 1 second per transition
-- **Frame Rate**: 25fps (25 frames total)
-- **Format**: WebM (primary)
-- **Resolution**: 1920x1080 (responsive scaling)
-- **Style**: Cinematic minimalism with scientific accuracy
-
-## 🤝 Contributing & Open Source
-
-This project is open source (MIT License) and designed as a template for academic researchers. We encourage:
-
-- **Adaptation** for your own research communication needs
-- **Contribution** of improvements and features
-- **Collaboration** on similar interactive platforms
-- **Sharing** success stories and implementations
-
-### Want to Create Your Own?
-
-**Contact Muza Productions** for:
-- Creating similar platforms for your research
-- Learning our cinematic scientific communication methodology
-- Collaborating on innovative academic visualization projects
-- Training in interactive scientific storytelling
-
-## 📊 Success Metrics
-
-This platform aims to achieve:
-- **Professional presentation quality** suitable for grant applications
-- **Increased graduate student engagement** through compelling visual communication
-- **Enhanced research impact** via improved scientific storytelling
-- **Template adoption** by other researchers and institutions
-
-## 📄 License
-
-MIT License - Free for academic and commercial use.
-
-## 🏆 Recognition
-
-**Research Partners**: Northwestern University, Westlake University, Princeton University, Weizmann Institute of Science
-
-**Publication**: Featured research published in *Nature* - one of the world's leading scientific journals
-
----
-
-**Ready to revolutionize your research communication?** [Contact Muza Productions](https://www.muzascience.com/) to discuss your project.
+- Device size and proportions: Extended Data Fig. 1d.
+- Energy curves: read from the vector art of Fig. 2b (24 kPa skin). The two curves with current are lightly smoothed.
+- Magnetic field lines: computed for this geometry with `tools/field.py`, materials as in Extended Data Fig. 3. The current is scaled to match the energy curves of Fig. 2b. The magnet's and the coil's fields are drawn separately, and the coil's lines are denser than the magnet's.
+- Speed of motion, skin colours and the skin's force arrow: schematic.
+- Wave directions and window layout: Fig. 4 and Methods.
