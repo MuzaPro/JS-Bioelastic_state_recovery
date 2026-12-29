@@ -1,0 +1,464 @@
+import * as THREE from 'three';
+import { makeStage } from './stage.js';
+import { makeDevice, makeMaterials, ACCENT, SKIN_Y, TRAVEL } from './device.js';
+import { loadHand, makePatch, makeBlock } from './skin.js';
+import { makeArray, makeWindows, UNITS, FEET } from './array.js';
+import { makeActuator, MAX } from './actuator.js';
+import { makeOverlay } from './overlay.js';
+import { makeGraph } from './graph.js';
+import { STATES, LABELS } from './content.js';
+
+const $ = (s) => document.querySelector(s);
+const root = $('.haptic');
+const canvas = $('.haptic-canvas');
+const assets = new URL('assets/', document.baseURI);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// One set of numbers describes a view. Moving between any two views blends these numbers,
+// so no view has to pass through another.
+// az, el: camera angles. size: half height to fit, mm. at: point looked at. wide: width / height to fit.
+const VIEWS = [
+  { az: 0.3, el: 0.62, size: 70, wide: 1.25, x: -28, y: -20, z: 10, explode: 0, cut: 0, conform: 1, hand: 175, patch: 0, units: 0, windows: 0 },
+  { az: 0.3, el: 0.3, size: 18.4, wide: 1.05, x: 0, y: 13.2, z: 0, explode: 1, cut: 0, conform: 1, hand: 34, patch: 0, units: 0, windows: 0 },
+  { az: 0.0, el: 0.2, size: 8.4, wide: 1.25, x: 0, y: 0.3, z: 0, explode: 0, cut: 2.5, conform: 0, hand: 0, patch: 0, units: 0, windows: 0 },
+  { az: 0.42, el: 0.92, size: 36, wide: 1.2, x: 0, y: -2, z: 0, explode: 0, cut: 0, conform: 0, hand: 0, patch: 58, units: 1, windows: 0 },
+  { az: 0.0, el: 0.52, size: 48, wide: 0.98, x: 0, y: 12, z: -20, explode: 0, cut: 0, conform: 0, hand: 0, patch: 62, units: 1, windows: 1 },
+];
+const KEYS = Object.keys(VIEWS[0]);
+
+const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+const clamp = (t, a = 0, b = 1) => Math.min(b, Math.max(a, t));
+
+async function start() {
+  const phone = Math.min(screen.width, screen.height) < 600;
+  const stage = makeStage(canvas, { maxPixels: phone ? 1.4e6 : 3.2e6, shadow: phone ? 1024 : 2048 });
+  const { scene, camera, view } = stage;
+  const mat = makeMaterials();
+  const device = makeDevice(mat);
+  const block = makeBlock();
+  const patch = makePatch(FEET);
+  const array = makeArray(mat);
+  const windows = makeWindows();
+  const hand = await loadHand(assets, FEET);
+  scene.add(device.group, block.mesh, patch.group, array.group, windows.group, hand.group);
+
+  const actuator = makeActuator();
+  const overlay = makeOverlay($('.haptic-labels'));
+  const graph = makeGraph($('.haptic-graph'));
+
+  // state
+  const now = { ...VIEWS[0] };
+  let from = { ...now };
+  let to = VIEWS[0];
+  let current = 0;
+  let clock = 1;
+  let length = 1;
+  const turn = { x: 0, y: 0, tx: 0, ty: 0 };
+  const pressed = UNITS.map(() => 0);
+  const goal = UNITS.map(() => 0);
+  let cue = null;
+  let hoverPart = null;
+  let hoverWindow = -1;
+  const fade = {};
+  Object.keys(device.parts).forEach((k) => { fade[k] = 0; });
+  let dirty = true;
+  let last = 0;
+  let running = false;
+  let onScreen = true;
+  let layout = { shift: [0, 0], width: 1, height: 1 };
+
+  function wake() {
+    dirty = true;
+    if (!running && onScreen && !document.hidden) {
+      running = true;
+      last = performance.now();
+      requestAnimationFrame(tick);
+    }
+  }
+
+  function go(i, { instant = false, focus = false } = {}) {
+    if (i < 0 || i >= STATES.length) return;
+    const changed = i !== current;
+    from = { ...now };
+    to = VIEWS[i];
+    current = i;
+    clock = 0;
+    length = instant || calm.matches ? 0.001 : 1.7;
+    turn.tx = turn.ty = 0;
+    hoverPart = null;
+    hoverWindow = -1;
+    if (i !== 2) {
+      actuator.vibrating = false;
+      actuator.held = false;
+      if (actuator.x > 1 && actuator.coil !== -1) actuator.toggle();
+    }
+    if (i !== 3) goal.fill(0);
+    if (i !== 4) cue = null;
+    paintText(changed || instant, focus);
+    clearTimeout(go.demo);
+    if (i === 4 && !instant) go.demo = setTimeout(() => current === 4 && !cue && send(2), length * 1000 + 500);
+    wake();
+  }
+
+  // ---------- text ----------
+  const tabs = [...document.querySelectorAll('.haptic-tab')];
+  const copy = $('.haptic-copy');
+  function paintText(change, focus) {
+    const s = STATES[current];
+    tabs.forEach((t, i) => {
+      t.setAttribute('aria-selected', i === current);
+      t.tabIndex = i === current ? 0 : -1;
+      if (i === current && focus) t.focus({ preventScroll: true });
+    });
+    root.dataset.state = s.id;
+    if (!change) return;
+    copy.classList.add('is-changing');
+    clearTimeout(paintText.t);
+    paintText.t = setTimeout(() => {
+      $('.haptic-title').textContent = s.title;
+      $('.haptic-text').textContent = s.text;
+      $('.haptic-hint').textContent = s.hint;
+      $('.haptic-controls').hidden = s.id !== 'mechanism';
+      copy.classList.remove('is-changing');
+      measure();
+    }, calm.matches ? 0 : 260);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => i !== current && go(i));
+    t.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (d) {
+        e.preventDefault();
+        go((current + d + tabs.length) % tabs.length, { focus: true });
+      }
+    });
+  });
+
+  const switchButton = $('.haptic-switch');
+  const vibrateButton = $('.haptic-vibrate');
+  switchButton.addEventListener('click', () => { actuator.toggle(); wake(); });
+  vibrateButton.addEventListener('click', () => { actuator.vibrating = !actuator.vibrating; wake(); });
+  function paintControls() {
+    const down = actuator.x > 1;
+    const label = actuator.pulse > 0 ? (actuator.coil > 0 ? 'Pressing…' : 'Releasing…') : down ? 'Release' : 'Press';
+    if (switchButton.textContent !== label) switchButton.textContent = label;
+    switchButton.disabled = actuator.pulse > 0;
+    vibrateButton.setAttribute('aria-pressed', actuator.vibrating);
+    const coil = actuator.coil === 0 ? 'Coil off' : actuator.coil > 0 ? 'Coil +200 mA' : 'Coil −200 mA';
+    const state = actuator.x < 0.02 ? 'Relaxed' : actuator.compressed ? 'Compressed' : 'In transition';
+    const text = `${state} · ${coil}`;
+    const el = $('.haptic-status');
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  // ---------- array ----------
+  function send(index) {
+    const row = Math.floor(index / 3);
+    const col = index % 3;
+    cue = { index, t: 0, row, columns: [[-2, -1], [0], [1, 2]][col], glow: 0, ball: 0 };
+    wake();
+  }
+  function stepCue(dt) {
+    if (!cue) return false;
+    cue.t += dt;
+    const t = cue.t;
+    cue.ball = clamp(t / 1.9);
+    cue.glow = smooth(clamp((t - 0.75) / 0.25)) * (1 - smooth(clamp((t - 2.6) / 0.5)));
+    // Top row: the wave runs from the bottom of the array to its top. Bottom row: the reverse.
+    UNITS.forEach((u, i) => {
+      const along = (u.z + 26) / 52; // 0 at the top
+      const lead = 1.05 + 1.1 * (cue.row === 0 ? 1 - along : along);
+      goal[i] = cue.columns.includes(u.c) && t > lead && t < lead + 0.42 ? 1 : 0;
+    });
+    if (t > 3.2) {
+      goal.fill(0);
+      cue = null;
+    }
+    return true;
+  }
+
+  // ---------- pointer ----------
+  const ray = new THREE.Raycaster();
+  const point = new THREE.Vector2();
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 9, 24), new THREE.MeshBasicMaterial());
+  grip.position.y = 2.6;
+  const spots = UNITS.map((u, i) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(5.4, 12, 8), grip.material);
+    m.position.set(u.x, 3, u.z);
+    m.userData.unit = i;
+    return m;
+  });
+  const near = new THREE.Mesh(new THREE.SphereGeometry(12, 12, 8), grip.material);
+  [grip, near, ...spots].forEach((m) => m.updateMatrixWorld());
+  const cast = (e, list, deep = false) => {
+    const b = canvas.getBoundingClientRect();
+    point.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2);
+    ray.setFromCamera(point, camera);
+    return ray.intersectObjects(list, deep)[0]?.object;
+  };
+  const target = (e) => {
+    if (current === 0) return cast(e, [near]) ? { open: true } : null;
+    if (current === 1) {
+      const m = cast(e, device.meshes);
+      return m && m.userData.part !== 'adhesive' ? { part: m.userData.part } : null;
+    }
+    if (current === 2) return cast(e, [grip]) ? { grip: true } : null;
+    if (current === 3) {
+      const m = cast(e, spots);
+      return m ? { unit: m.userData.unit } : null;
+    }
+    const m = cast(e, windows.panes.map((p) => p.pane));
+    return m ? { window: m.userData.window.row * 3 + m.userData.window.col } : null;
+  };
+
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    const hit = target(e);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: turn.tx, ty: turn.ty, hit, moved: false, x0: actuator.x };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag || drag.id !== e.pointerId) {
+      if (e.pointerType === 'touch') return;
+      const hit = target(e);
+      canvas.style.cursor = !hit ? 'grab' : hit.grip ? 'ns-resize' : hit.part ? 'default' : 'pointer';
+      const p = hit?.part ?? null;
+      const w = hit?.window ?? -1;
+      if (p !== hoverPart || w !== hoverWindow) {
+        hoverPart = p;
+        hoverWindow = w;
+        wake();
+      }
+      return;
+    }
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    if (drag.hit?.grip) {
+      const mm = (2 * now.size) / canvas.clientHeight;
+      actuator.held = true;
+      actuator.vibrating = false;
+      actuator.coil = 0;
+      actuator.pulse = 0;
+      actuator.x = clamp(drag.x0 + dy * mm * 0.8, 0, MAX);
+    } else {
+      turn.tx = clamp(drag.tx - dx * 0.005, -0.75, 0.75);
+      if (e.pointerType !== 'touch') turn.ty = clamp(drag.ty + dy * 0.004, -0.25, 0.45);
+      canvas.style.cursor = 'grabbing';
+    }
+    wake();
+  });
+  const release = (e, act) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const { hit, moved } = drag;
+    drag = null;
+    actuator.held = false;
+    if (act && !moved && hit) {
+      if (hit.open) go(1);
+      if (hit.grip && actuator.pulse <= 0) actuator.toggle();
+      if (hit.part) hoverPart = hoverPart === hit.part && e.pointerType === 'touch' ? null : hit.part;
+      if (hit.unit !== undefined) goal[hit.unit] = goal[hit.unit] ? 0 : 1;
+      if (hit.window !== undefined) send(hit.window);
+    }
+    wake();
+  };
+  // On touch screens the canvas scrolls the page, except when the finger is on the armature.
+  canvas.addEventListener('touchstart', (e) => {
+    if (current === 2 && target(e.changedTouches[0])) e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener('pointerup', (e) => release(e, true));
+  canvas.addEventListener('pointercancel', (e) => release(e, false));
+  canvas.addEventListener('pointerleave', () => {
+    if (hoverPart || hoverWindow >= 0) {
+      hoverPart = null;
+      hoverWindow = -1;
+      wake();
+    }
+  });
+
+  // ---------- layout ----------
+  function measure() {
+    const b = canvas.getBoundingClientRect();
+    if (!b.width || !b.height) return;
+    const free = $('.haptic-free').getBoundingClientRect();
+    const cx = (free.left + free.width / 2 - b.left) / b.width - 0.5;
+    const cy = (free.top + free.height / 2 - b.top) / b.height - 0.5;
+    layout = { shift: [cx, -cy], width: free.width, height: free.height, W: b.width, H: b.height, left: free.left - b.left, top: free.top - b.top };
+    if (measure.w !== b.width || measure.h !== b.height || measure.d !== devicePixelRatio) {
+      measure.w = b.width;
+      measure.h = b.height;
+      measure.d = devicePixelRatio;
+      stage.resize(b.width, b.height, Math.min(2, devicePixelRatio));
+    }
+    wake();
+  }
+  new ResizeObserver(measure).observe(root);
+  new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting;
+    if (onScreen) wake();
+  }).observe(root);
+  document.addEventListener('visibilitychange', wake);
+
+  function place() {
+    const { W, H, width, height } = layout;
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    // Fit the subject into the free part of the canvas, by height or by width.
+    const need = Math.max(now.size / (height / H), (now.size * now.wide) / (width / H));
+    const dist = need / half;
+    const az = now.az + turn.x;
+    const el = clamp(now.el + turn.y, 0.04, 1.35);
+    view.target.set(now.x, now.y, now.z);
+    camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist).add(view.target);
+    camera.lookAt(view.target);
+    camera.aspect = W / H;
+    camera.near = dist * 0.3;
+    camera.far = dist * 3;
+    view.reach = Math.max(14, now.size * 1.75);
+    view.shift = layout.shift;
+    camera.setViewOffset(W, H, -view.shift[0] * W, view.shift[1] * H, W, H);
+    camera.updateMatrixWorld();
+  }
+
+  const accent = new THREE.Color(ACCENT);
+  const black = new THREE.Color(0);
+  const capDark = mat.membrane.color.clone();
+  function highlight(dt) {
+    // The part pointed at keeps its colour, the others step back towards white.
+    let busy = false;
+    for (const k in fade) {
+      const want = current === 1 && hoverPart && hoverPart !== k ? 1 : 0;
+      const d = want - fade[k];
+      if (Math.abs(d) > 0.004) {
+        fade[k] += d * Math.min(1, dt * 10);
+        busy = true;
+      } else fade[k] = want;
+    }
+    return busy;
+  }
+  // Each part gets its own copies of the materials, so it can step back alone.
+  device.meshes.forEach((m) => {
+    m.material = m.material.map((x) => {
+      const y = x.clone();
+      y.userData.own = x.color.clone();
+      y.userData.metal = x.metalness;
+      return y;
+    });
+  });
+  const pale = new THREE.Color('#e4e4e3');
+  function paintParts() {
+    device.meshes.forEach((m) => {
+      const f = fade[m.userData.part];
+      m.material.forEach((x) => {
+        x.color.copy(x.userData.own).lerp(pale, f * 0.88);
+        x.metalness = x.userData.metal * (1 - f);
+      });
+      if (m.userData.part === 'coil') {
+        const glow = Math.abs(actuator.mix) * now.cut / 2.5;
+        m.material.forEach((x) => {
+          if (x.map || x.userData.metal) {
+            x.emissive.copy(black).lerp(accent, 0.55 * glow);
+          }
+        });
+      }
+      if (m.userData.part === 'diaphragm') m.material[0].color.copy(capDark).lerp(accent, pressed[0] * now.units).lerp(pale, f * 0.88);
+    });
+  }
+
+  const armatureTop = new THREE.Vector3();
+  function paintLabels() {
+    const show = current === 1 ? clamp((now.explode - 0.8) / 0.2) : 0;
+    const force = current === 2 ? clamp((now.cut - 2) / 0.5) : 0;
+    const x = actuator.shown;
+    armatureTop.set(0, 1.62 + TRAVEL - x, 0);
+    overlay.update({
+      camera,
+      layout,
+      parts: device.parts,
+      labels: LABELS.design,
+      show,
+      focus: hoverPart,
+      forces: force && {
+        show: force,
+        // Schematic. Relaxed: no skin force, and a slight pull up towards the diaphragm.
+        // Compressed: the magnet outweighs the skin.
+        skin: { from: new THREE.Vector3(5.6, SKIN_Y - 3.4, 0), length: 2.1 * (x / MAX) },
+        magnet: { from: new THREE.Vector3(-5.6, 5.4, 0), length: Math.max(-0.75, -0.75 * Math.max(0, 1 - x / 0.5) + 2.9 * (x / MAX) ** 3 + (actuator.mix > 0 ? 1.6 : 2.2) * actuator.mix) },
+      },
+    });
+  }
+
+  function tick(t) {
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+    last = t;
+    let moving = dirty;
+    dirty = false;
+
+    if (clock < 1) {
+      clock = Math.min(1, clock + dt / length);
+      const e = smooth(clock);
+      KEYS.forEach((k) => { now[k] = from[k] + (to[k] - from[k]) * e; });
+      // Opening parts and zooming feel even when size blends as a ratio.
+      now.size = from.size * (to.size / from.size) ** e;
+      if (from.hand !== to.hand) now.hand = to.hand ? to.hand * e ** 1.6 : from.hand * (1 - e) ** 1.6;
+      moving = true;
+    }
+    for (const k of ['x', 'y']) {
+      const d = turn[`t${k}`] - turn[k];
+      if (Math.abs(d) > 0.0006) {
+        turn[k] += d * Math.min(1, dt * 11);
+        moving = true;
+      }
+    }
+    if (actuator.step(dt)) moving = true;
+    if (stepCue(dt)) moving = true;
+    if (highlight(dt)) moving = true;
+    pressed.forEach((p, i) => {
+      const d = goal[i] - p;
+      if (Math.abs(d) > 0.004) {
+        pressed[i] += d * Math.min(1, dt * 14);
+        moving = true;
+      } else pressed[i] = goal[i];
+    });
+
+    if (moving) {
+      const x = actuator.shown;
+      device.update({ explode: now.explode, cut: now.cut, conform: now.conform, indent: x });
+      // In the array every unit has a smaller adhesive disc, so the wiring stays in view.
+      device.parts.adhesive.scale.set(1 - 0.25 * now.units, 1, 1 - 0.25 * now.units);
+      block.mesh.visible = now.hand < 120 && now.patch < 30;
+      if (block.mesh.visible) block.update(now.cut, x, now.conform);
+      hand.setReach(now.hand);
+      patch.setReach(now.patch, clamp(now.units));
+      array.update(now.units, pressed);
+      windows.update(now.windows, cue, hoverWindow);
+      paintParts();
+      place();
+      paintLabels();
+      if (current === 2) graph.update(actuator);
+      paintControls();
+    }
+    stage.draw(moving);
+
+    if ((moving || !stage.resting) && onScreen && !document.hidden) requestAnimationFrame(tick);
+    else running = false;
+  }
+
+  measure();
+  const wanted = STATES.findIndex((s) => s.id === location.hash.slice(1));
+  go(Math.max(0, wanted), { instant: true });
+  requestAnimationFrame(() => root.classList.add('is-ready'));
+
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    root.classList.add('is-still');
+  });
+  // For tests and screenshots.
+  window.haptic = { units: UNITS, camera, windows, go, send, actuator, stage, goal, wake, turn };
+}
+
+start().catch((error) => {
+  console.error(error);
+  root.classList.add('is-still', 'is-ready');
+});
