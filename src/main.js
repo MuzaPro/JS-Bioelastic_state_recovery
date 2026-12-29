@@ -238,11 +238,14 @@ async function start() {
     if (switchButton.textContent !== label) switchButton.textContent = label;
     switchButton.disabled = actuator.pulse > 0;
     vibrateButton.setAttribute('aria-pressed', actuator.vibrating);
-    const coil = actuator.coil === 0 ? 'Coil off' : actuator.coil > 0 ? 'Coil +200 mA' : 'Coil −200 mA';
+    const shaking = actuator.vibrating && actuator.swing > 0;
+    const coil = shaking ? 'Coil alternating' : actuator.coil === 0 ? 'Coil off' : actuator.coil > 0 ? 'Coil +200 mA' : 'Coil −200 mA';
     const state = actuator.x < 0.02 ? 'Relaxed' : actuator.compressed ? 'Compressed' : 'In transition';
     const M = '<b class="is-magnet">magnet’s field</b>';
     const C = '<b class="is-coil">coil’s field</b>';
-    const words = actuator.coil > 0
+    const words = shaking
+      ? `The current alternates. The ${C} runs with the ${M}, then against it, and the armature vibrates.`
+      : actuator.coil > 0
       ? `Inside the core, the ${C} runs with the ${M}. Together they pull the armature down.`
       : actuator.coil < 0
         ? `Inside the core, the ${C} runs against the ${M}. The hold weakens, and the skin pushes the armature up.`
@@ -458,7 +461,7 @@ async function start() {
         x.metalness = x.userData.metal * (1 - f);
       });
       if (m.userData.part === 'coil') {
-        const glow = Math.abs(actuator.mix) * now.cut / 2.5;
+        const glow = Math.abs(actuator.mix || actuator.wave) * now.cut / 2.5;
         m.material.forEach((x) => {
           if (x.map || x.userData.metal) {
             x.emissive.copy(black).lerp(accent, 0.55 * glow);
@@ -487,7 +490,7 @@ async function start() {
         skin: { from: new THREE.Vector3(5.6, SKIN_Y - 3.4, 0), length: 2.1 * (x / MAX) },
       },
     });
-    fieldView.update({ camera, layout, show: force, x, mix: actuator.mix, cut: now.cut, travel: TRAVEL });
+    fieldView.update({ camera, layout, show: force, x, mix: actuator.mix || actuator.wave, cut: now.cut, travel: TRAVEL });
     caption.style.opacity = force;
   }
 
