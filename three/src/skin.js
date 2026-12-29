@@ -105,9 +105,10 @@ export async function loadHand(base, feet) {
     dissolving(skinMaterial({ normalMap, normalScale: new THREE.Vector2(0.75, 0.75), ...extra }), uniforms, { useAo: true }));
   return {
     group,
-    setReach(r) {
-      group.visible = r > 1;
+    setReach(r, opacity) {
+      group.visible = r > 1 && opacity > 0.004;
       uniforms.uReach.value = r;
+      group.userData.color.material.opacity = opacity;
       group.userData.color.castShadow = r > 90;
     },
   };
@@ -150,7 +151,7 @@ export function makeBlock() {
   };
   span(0, borders[0], 2, 0);
   span(borders[0], borders[1], 12, 1);
-  span(borders[1], 1, 16, 2);
+  span(borders[1], 0.74, 12, 2); // the lowest part is left out, it hardly moves
   const layers = ['#c79c88', '#ecd6ca', '#f4e8d6'].map((c) => new THREE.Color(c));
   const top = new THREE.Color(PORCELAIN);
   const warm = new THREE.Color('#e0672c');
@@ -181,7 +182,7 @@ export function makeBlock() {
   geometry.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geometry.setIndex(index);
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, transparent: true }));
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
 

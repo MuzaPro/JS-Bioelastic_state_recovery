@@ -23,7 +23,7 @@ export function makeOverlay(svg) {
   let camera;
 
   const forces = {};
-  for (const [k, text] of [['magnet', 'Magnet'], ['skin', 'Skin']]) {
+  for (const [k, text] of [['skin', 'Skin']]) {
     const g = el('g', svg, { class: `force force-${k}` });
     forces[k] = { g, line: el('line', g), head: el('path', g), text: el('text', g, { 'text-anchor': 'middle' }) };
     forces[k].text.textContent = text;
@@ -68,7 +68,7 @@ export function makeOverlay(svg) {
         m.note.style.display = small ? 'none' : '';
       });
 
-      for (const [k, way] of [['magnet', -1], ['skin', 1]]) {
+      for (const [k, way] of [['skin', 1]]) {
         const f = forces[k];
         const signed = o.forces ? o.forces[k].length * way : 0;
         const dir = Math.sign(signed);

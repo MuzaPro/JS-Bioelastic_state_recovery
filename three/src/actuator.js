@@ -3,6 +3,8 @@
 import { ENERGY, STEP } from './data.js';
 
 export const MAX = 2.1;
+const PULSE = 3; // s; the field builds up first, so that its direction can be seen
+const BUILD = 1.1;
 const at = (curve, x) => {
   const u = Math.min(curve.length - 1.001, Math.max(0, x / STEP));
   const i = Math.floor(u);
@@ -32,7 +34,7 @@ export function makeActuator() {
     toggle() {
       a.held = false;
       a.coil = a.x > 1 ? -1 : 1;
-      a.pulse = 1.5;
+      a.pulse = PULSE;
     },
     // Returns true while anything is still moving.
     step(dt) {
@@ -42,10 +44,10 @@ export function makeActuator() {
         if (a.pulse <= 0) a.coil = 0;
       }
       const before = a.mix;
-      a.mix += (a.coil - a.mix) * Math.min(1, dt * 9);
+      a.mix += (a.coil - a.mix) * Math.min(1, dt * 5);
       if (Math.abs(a.mix - a.coil) < 0.004) a.mix = a.coil;
       const x0 = a.x;
-      if (!a.held && !(a.pulse > 0 && Math.abs(a.mix) < 0.6)) {
+      if (!a.held && a.pulse < PULSE - BUILD) {
         const e = 0.05;
         const slope = (a.energy(Math.min(MAX, a.x + e)) - a.energy(Math.max(0, a.x - e))) / (2 * e);
         let v = -slope * 75;

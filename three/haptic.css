@@ -69,9 +69,26 @@ html, body { margin: 0; height: 100%; background: #fff; }
 .label { transition: opacity .2s; }
 .force line { stroke-width: 2.5; }
 .force text { font-size: 14px; font-weight: 500; }
-.force-skin { stroke: var(--accent); fill: var(--accent); }
-.force-magnet { stroke: #3d6a96; fill: #3d6a96; }
+.force-skin { stroke: var(--ink); fill: var(--ink); }
 .force text { stroke: none; }
+
+.field path { fill: none; stroke-linejoin: round; }
+.field .halo { stroke: #fff; stroke-width: 3.6; opacity: .5; }
+.field .line { stroke-width: 1.5; }
+.field .head { stroke: #fff; stroke-width: .8; }
+.field-magnet .line { stroke: #2467b8; }
+.field-magnet .head { fill: #2467b8; }
+.field-coil .line { stroke: #c4460a; }
+.field-coil .head { fill: #c4460a; }
+.pole { fill: #fff; font-weight: 500; }
+.haptic-caption {
+  position: absolute; left: 44%; right: 24px; bottom: 100px; margin: 0 auto; max-width: 430px; min-height: 48px;
+  font-size: 15px; line-height: 1.5; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0;
+}
+.haptic-caption b { font-weight: 500; white-space: nowrap; }
+.is-magnet { color: #2467b8; }
+.is-coil { color: #b94309; }
+.is-still .haptic-caption { display: none; }
 
 .haptic-foot {
   position: absolute; inset: auto 0 0 0; height: 92px; padding: 0 clamp(24px, 6vw, 96px);
@@ -108,6 +125,7 @@ html, body { margin: 0; height: 100%; background: #fff; }
   .haptic-canvas, .haptic-labels { inset: 0 0 auto; height: min(56svh, 118vw); }
   .haptic-free { position: relative; inset: auto; flex: none; height: min(56svh, 118vw); margin: 0 10px; }
   .is-still .haptic-still { left: 0; right: 0; top: 0; width: 100%; height: min(56svh, 118vw); }
+  .haptic-caption { left: 16px; right: 16px; bottom: auto; top: calc(min(56svh, 118vw) - 62px); font-size: 14px; }
   .haptic-foot { display: contents; }
   .haptic-tabs { order: 1; justify-content: space-between; gap: 0; padding: 0 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
   .haptic-tab { font-size: 14px; height: 48px; }

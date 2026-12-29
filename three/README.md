@@ -24,5 +24,6 @@ It must be served over http(s); it does not open from a double-click.
 
 - Device size and proportions: Extended Data Fig. 1d.
 - Energy curves: read from the vector art of Fig. 2b (24 kPa skin). The two curves with current are lightly smoothed.
-- Speed of motion, skin colours and force arrows: schematic.
+- Magnetic field lines: computed for this geometry with `tools/field.py`, materials as in Extended Data Fig. 3. The current is scaled to match the energy curves of Fig. 2b. The magnet's and the coil's fields are drawn separately, and the coil's lines are denser than the magnet's.
+- Speed of motion, skin colours and the skin's force arrow: schematic.
 - Wave directions and window layout: Fig. 4 and Methods.

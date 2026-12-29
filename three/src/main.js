@@ -6,6 +6,7 @@ import { makeArray, makeWindows, UNITS, FEET } from './array.js';
 import { makeActuator, MAX } from './actuator.js';
 import { makeOverlay } from './overlay.js';
 import { makeGraph } from './graph.js';
+import { loadField, makeFieldView } from './field.js';
 import { STATES, LABELS } from './content.js';
 
 const $ = (s) => document.querySelector(s);
@@ -20,7 +21,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const VIEWS = [
   { az: 0.3, el: 0.62, size: 70, wide: 1.25, x: -28, y: -20, z: 10, explode: 0, cut: 0, conform: 1, hand: 175, patch: 0, units: 0, windows: 0 },
   { az: 0.3, el: 0.3, size: 18.4, wide: 1.05, x: 0, y: 13.2, z: 0, explode: 1, cut: 0, conform: 1, hand: 34, patch: 0, units: 0, windows: 0 },
-  { az: 0.0, el: 0.2, size: 8.4, wide: 1.25, x: 0, y: 0.3, z: 0, explode: 0, cut: 2.5, conform: 0, hand: 0, patch: 0, units: 0, windows: 0 },
+  { az: 0.0, el: 0.2, size: 7.5, wide: 1.2, x: 0, y: 0.9, z: 0, explode: 0, cut: 2.5, conform: 0, hand: 0, patch: 0, units: 0, windows: 0 },
   { az: 0.42, el: 0.92, size: 36, wide: 1.2, x: 0, y: -2, z: 0, explode: 0, cut: 0, conform: 0, hand: 0, patch: 58, units: 1, windows: 0 },
   { az: 0.0, el: 0.52, size: 48, wide: 0.98, x: 0, y: 12, z: -20, explode: 0, cut: 0, conform: 0, hand: 0, patch: 62, units: 1, windows: 1 },
 ];
@@ -39,15 +40,16 @@ async function start() {
   const patch = makePatch(FEET);
   const array = makeArray(mat);
   const windows = makeWindows();
-  const hand = await loadHand(assets, FEET);
+  const [hand, field] = await Promise.all([loadHand(assets, FEET), loadField(assets)]);
   scene.add(device.group, block.mesh, patch.group, array.group, windows.group, hand.group);
 
   const actuator = makeActuator();
+  const fieldView = makeFieldView($('.haptic-labels'), field);
   const overlay = makeOverlay($('.haptic-labels'));
   const graph = makeGraph($('.haptic-graph'));
 
   // state
-  const now = { ...VIEWS[0] };
+  const now = { ...VIEWS[0], hand: 0, solid: 0 }; // solid: opacity of the hand
   let from = { ...now };
   let to = VIEWS[0];
   let current = 0;
@@ -83,7 +85,7 @@ async function start() {
     to = VIEWS[i];
     current = i;
     clock = 0;
-    length = instant || calm.matches ? 0.001 : 1.7;
+    length = instant || calm.matches ? 0.001 : from.hand && to.hand && from.hand !== to.hand ? 2.6 : 1.8;
     turn.tx = turn.ty = 0;
     hoverPart = null;
     hoverWindow = -1;
@@ -146,6 +148,21 @@ async function start() {
     vibrateButton.setAttribute('aria-pressed', actuator.vibrating);
     const coil = actuator.coil === 0 ? 'Coil off' : actuator.coil > 0 ? 'Coil +200 mA' : 'Coil −200 mA';
     const state = actuator.x < 0.02 ? 'Relaxed' : actuator.compressed ? 'Compressed' : 'In transition';
+    const M = '<b class="is-magnet">magnet’s field</b>';
+    const C = '<b class="is-coil">coil’s field</b>';
+    const words = actuator.coil > 0
+      ? `Inside the core, the ${C} runs with the ${M}. Together they pull the armature down.`
+      : actuator.coil < 0
+        ? `Inside the core, the ${C} runs against the ${M}. The hold weakens, and the skin pushes the armature up.`
+        : actuator.compressed
+          ? `Coil off. The ${M} closes through the core and holds the armature down.`
+          : actuator.x < 0.02
+            ? `Coil off. The ${M} barely reaches the core. The skin keeps the armature up.`
+            : '';
+    if (words && paintControls.words !== words) {
+      caption.innerHTML = words;
+      paintControls.words = words;
+    }
     const text = `${state} · ${coil}`;
     const el = $('.haptic-status');
     if (el.textContent !== text) el.textContent = text;
@@ -366,12 +383,11 @@ async function start() {
     });
   }
 
-  const armatureTop = new THREE.Vector3();
+  const caption = $('.haptic-caption');
   function paintLabels() {
     const show = current === 1 ? clamp((now.explode - 0.8) / 0.2) : 0;
     const force = current === 2 ? clamp((now.cut - 2) / 0.5) : 0;
     const x = actuator.shown;
-    armatureTop.set(0, 1.62 + TRAVEL - x, 0);
     overlay.update({
       camera,
       layout,
@@ -381,12 +397,12 @@ async function start() {
       focus: hoverPart,
       forces: force && {
         show: force,
-        // Schematic. Relaxed: no skin force, and a slight pull up towards the diaphragm.
-        // Compressed: the magnet outweighs the skin.
+        // Schematic.
         skin: { from: new THREE.Vector3(5.6, SKIN_Y - 3.4, 0), length: 2.1 * (x / MAX) },
-        magnet: { from: new THREE.Vector3(-5.6, 5.4, 0), length: Math.max(-0.75, -0.75 * Math.max(0, 1 - x / 0.5) + 2.9 * (x / MAX) ** 3 + (actuator.mix > 0 ? 1.6 : 2.2) * actuator.mix) },
       },
     });
+    fieldView.update({ camera, layout, show: force, x, mix: actuator.mix, cut: now.cut, travel: TRAVEL });
+    caption.style.opacity = force;
   }
 
   function tick(t) {
@@ -397,11 +413,21 @@ async function start() {
 
     if (clock < 1) {
       clock = Math.min(1, clock + dt / length);
-      const e = smooth(clock);
-      KEYS.forEach((k) => { now[k] = from[k] + (to[k] - from[k]) * e; });
+      // Between the whole hand and the close-up: the hand fades out, the camera moves with only
+      // the device in view, and the hand fades back in at its new extent.
+      const swap = from.hand !== to.hand;
+      const both = swap && from.hand && to.hand;
+      const e = smooth(both ? clamp((clock - 0.16) / 0.62) : clock);
+      // Parts open once the camera is near, and close before it leaves.
+      const open = !both ? e : smooth(to.explode > from.explode ? clamp((clock - 0.42) / 0.58) : clamp(clock / 0.5));
+      KEYS.forEach((k) => { if (k !== 'hand') now[k] = from[k] + (to[k] - from[k]) * (k === 'explode' ? open : e); });
+      if (swap) {
+        const out = from.solid * (1 - smooth(clamp(clock / 0.3)));
+        now.hand = clock < 0.5 ? from.hand : to.hand;
+        now.solid = clock < 0.5 ? (from.hand ? out : 0) : to.hand ? smooth(clamp((clock - 0.66) / 0.34)) : 0;
+      } else if (to.hand) now.solid = from.solid + (1 - from.solid) * e;
       // Opening parts and zooming feel even when size blends as a ratio.
       now.size = from.size * (to.size / from.size) ** e;
-      if (from.hand !== to.hand) now.hand = to.hand ? to.hand * e ** 1.6 : from.hand * (1 - e) ** 1.6;
       moving = true;
     }
     for (const k of ['x', 'y']) {
@@ -427,9 +453,10 @@ async function start() {
       device.update({ explode: now.explode, cut: now.cut, conform: now.conform, indent: x });
       // In the array every unit has a smaller adhesive disc, so the wiring stays in view.
       device.parts.adhesive.scale.set(1 - 0.25 * now.units, 1, 1 - 0.25 * now.units);
-      block.mesh.visible = now.hand < 120 && now.patch < 30;
+      block.mesh.visible = now.cut > 0.01;
+      block.mesh.material.opacity = smooth(clamp(now.cut / 1.4));
       if (block.mesh.visible) block.update(now.cut, x, now.conform);
-      hand.setReach(now.hand);
+      hand.setReach(now.hand, now.solid);
       patch.setReach(now.patch, clamp(now.units));
       array.update(now.units, pressed);
       windows.update(now.windows, cue, hoverWindow);
@@ -441,6 +468,10 @@ async function start() {
     }
     stage.draw(moving);
 
+    if (current === 2 && now.cut > 2 && !calm.matches) {
+      fieldView.travel(dt);
+      if (onScreen && !document.hidden) return void requestAnimationFrame(tick);
+    }
     if ((moving || !stage.resting) && onScreen && !document.hidden) requestAnimationFrame(tick);
     else running = false;
   }
@@ -455,7 +486,7 @@ async function start() {
     root.classList.add('is-still');
   });
   // For tests and screenshots.
-  window.haptic = { units: UNITS, camera, windows, go, send, actuator, stage, goal, wake, turn };
+  window.haptic = { fieldView, now, units: UNITS, camera, windows, go, send, actuator, stage, goal, wake, turn };
 }
 
 start().catch((error) => {
