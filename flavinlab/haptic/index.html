@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" class="is-embed">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bioelastic haptic transducer</title>
+  <meta name="description" content="An interactive model of the bistable haptic transducer from Bioelastic state recovery for haptic sensory substitution, Nature, 2024.">
+  <link rel="stylesheet" href="haptic.css">
+  <script type="module" src="haptic.js"></script>
+</head>
+<body>
+  <section class="haptic" data-state="intro" aria-label="Interactive model of the bioelastic haptic transducer">
+    <canvas class="haptic-canvas" aria-label="Three-dimensional model. The text beside it describes each view."></canvas>
+    <img class="haptic-still" src="assets/still.webp" alt="The transducer on the back of a hand">
+    <div class="haptic-free" aria-hidden="true"></div>
+    <svg class="haptic-labels" aria-hidden="true"></svg>
+    <p class="haptic-caption" aria-live="polite"></p>
+
+    <div class="haptic-panel">
+      <div class="haptic-copy" id="haptic-panel" role="tabpanel" aria-live="polite">
+        <h2 class="haptic-title">Multisensory Haptic Engagement</h2>
+        <p class="haptic-made" hidden></p>
+        <div class="haptic-body">
+          <figure class="haptic-photo">
+            <img src="assets/neck.jpg" width="544" height="500" alt="Photograph of the array of 19 transducers on the back of a person’s neck">
+            <figcaption>The array of 19 units, worn on the neck.</figcaption>
+          </figure>
+          <p class="haptic-text" id="haptic-text"></p>
+        </div>
+        <button type="button" class="haptic-more" aria-expanded="false" aria-controls="haptic-text">Read more</button>
+        <div class="haptic-controls" hidden>
+          <div class="haptic-buttons">
+            <button type="button" class="haptic-switch">Press</button>
+            <button type="button" class="haptic-vibrate" aria-pressed="false">Vibrate</button>
+            <span class="haptic-status">Relaxed · Coil off</span>
+          </div>
+          <figure>
+            <figcaption>Potential energy, mJ</figcaption>
+            <svg class="haptic-graph" role="img" aria-label="Potential energy against indentation. Without current there are two low points: one at zero, one at 2.1 millimetres."></svg>
+            <p class="haptic-source">Simulated for a skin modulus of 24 kPa, after Fig. 2b. Field lines computed for this geometry; the coil’s are drawn denser. Motion is slowed.</p>
+          </figure>
+        </div>
+        <div class="haptic-parts" hidden>
+          <button type="button" class="haptic-overview" hidden>Overview</button>
+          <button type="button" class="haptic-next">Go through the pieces</button>
+        </div>
+        <p class="haptic-hint"></p>
+      </div>
+    </div>
+
+    <div class="haptic-foot">
+      <div class="haptic-tabs" role="tablist" aria-label="Views">
+        <button type="button" class="haptic-tab" role="tab" aria-controls="haptic-panel" aria-selected="true">Intro</button>
+        <button type="button" class="haptic-tab" role="tab" aria-controls="haptic-panel">Design</button>
+        <button type="button" class="haptic-tab" role="tab" aria-controls="haptic-panel">Mechanism</button>
+        <button type="button" class="haptic-tab" role="tab" aria-controls="haptic-panel">Layout</button>
+        <button type="button" class="haptic-tab" role="tab" aria-controls="haptic-panel">Utilization</button>
+      </div>
+    </div>
+  </section>
+  <footer class="haptic-refs">
+    <p><a href="https://doi.org/10.1038/s41586-024-08155-9" target="_blank" rel="noopener">Bioelastic state recovery for haptic sensory substitution, <i>Nature</i>, 2024.</a></p>
+    <p><a href="https://doi.org/10.1126/science.adt2481" target="_blank" rel="noopener">Full freedom-of-motion actuators as advanced haptic interfaces, <i>Science</i>, 2025.</a></p>
+    <p><a href="https://doi.org/10.1073/pnas.2217828120" target="_blank" rel="noopener">Skin-integrated systems for power efficient, programmable thermal sensations across large body areas, <i>PNAS</i>, 2023.</a></p>
+    <p class="haptic-credit">Visualization by Gabriele Meilikhov (<a href="https://www.muzascience.com/" target="_blank" rel="noopener">Muza Science</a>)</p>
+  </footer>
+</body>
+</html>

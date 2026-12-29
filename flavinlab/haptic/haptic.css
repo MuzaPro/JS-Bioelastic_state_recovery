@@ -1,0 +1,202 @@
+/* Roboto and #333 text match flavinlab.io. */
+@font-face { font-family: Roboto; font-weight: 400; font-display: swap; src: local('Roboto'), url('assets/Roboto-Regular.ttf') format('truetype'); }
+@font-face { font-family: Roboto; font-weight: 500; font-display: swap; src: local('Roboto Medium'), url('assets/Roboto-Medium.ttf') format('truetype'); }
+
+html, body { margin: 0; height: 100%; background: #fff; }
+
+.haptic {
+  --ink: #2b2d30;
+  --soft: #5d636b;
+  --line: #dcdfe3;
+  --accent: #b94f1c;
+  position: relative;
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100svh;
+  min-height: 690px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  font: 400 16px/1.6 Roboto, system-ui, sans-serif;
+}
+.haptic *, .haptic *::before { box-sizing: border-box; }
+.haptic-canvas, .haptic-labels { position: absolute; inset: 0; width: 100%; height: 100%; }
+.haptic-canvas { touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .7s; }
+.is-ready .haptic-canvas { opacity: 1; }
+.haptic-labels { pointer-events: none; overflow: visible; }
+.haptic-free { position: absolute; inset: 24px 24px 104px 44%; pointer-events: none; }
+.haptic-still { display: none; }
+.is-still .haptic-canvas, .is-still .haptic-labels { display: none; }
+.is-still .haptic-still { display: block; position: absolute; right: 4%; top: 8%; width: 48%; height: 72%; object-fit: contain; }
+
+.haptic-panel {
+  position: absolute; inset: 0 auto 92px 0; width: 44%;
+  padding: 24px 0 24px clamp(24px, 6vw, 96px);
+  display: flex; align-items: center; pointer-events: none;
+}
+.haptic-copy { max-width: 400px; pointer-events: auto; transition: opacity .25s; }
+.haptic-copy.is-changing { opacity: 0; }
+.haptic-title { margin: 0 0 14px; font-size: clamp(26px, 2.5vw, 36px); line-height: 1.18; font-weight: 500; letter-spacing: -.01em; text-wrap: balance; }
+.haptic-text { margin: 0; text-wrap: pretty; }
+.is-part .haptic-title { margin-bottom: 4px; }
+.haptic-made { margin: 0 0 14px; font-size: 15px; color: var(--soft); }
+.haptic-parts:not([hidden]) { display: flex; gap: 24px; margin-top: 10px; }
+.haptic-more { display: none; }
+.haptic-parts button, .haptic-more {
+  height: 44px; padding: 0; border: 0; background: none; color: var(--ink);
+  font: 500 15px/1 Roboto, system-ui, sans-serif; text-decoration: underline; text-decoration-color: #a9afb7; text-underline-offset: 4px; cursor: pointer;
+}
+.haptic-parts button:hover, .haptic-more:hover { text-decoration-color: currentColor; }
+.haptic-hint { margin: 16px 0 0; padding-left: 12px; border-left: 2px solid var(--accent); font-size: 15px; line-height: 1.45; color: var(--ink); }
+
+.haptic-controls { margin-top: 22px; }
+.haptic-buttons { display: flex; align-items: center; gap: 8px; }
+.haptic-switch, .haptic-vibrate {
+  height: 40px; padding: 0 18px; border-radius: 4px; border: 1px solid var(--ink);
+  background: none; color: var(--ink); font: 500 15px/1 Roboto, system-ui, sans-serif; cursor: pointer;
+}
+.haptic-switch { min-width: 112px; background: var(--ink); color: #fff; }
+.haptic-switch:hover:enabled { background: #000; }
+.haptic-switch:disabled { opacity: .55; cursor: default; }
+.haptic-vibrate { border-color: var(--line); }
+.haptic-vibrate:hover { border-color: var(--ink); }
+.haptic-vibrate[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.haptic-status { margin-left: 8px; font-size: 13px; line-height: 1.3; color: var(--soft); font-variant-numeric: tabular-nums; }
+.haptic-body { display: flex; flex-direction: column; }
+.haptic-photo:not([hidden]) { order: 1; display: flex; align-items: flex-end; gap: 14px; margin: 20px 0 0; }
+.haptic-photo img { display: block; flex: none; width: clamp(150px, 15vw, 200px); height: auto; border-radius: 3px; }
+.haptic-photo figcaption { line-height: 1.45; }
+.haptic-photo span { display: block; }
+.haptic-controls figure { margin: 18px 0 0; max-width: 340px; }
+.haptic figcaption, .haptic-source { font-size: 13px; color: var(--soft); }
+.haptic-source { margin: 2px 0 0; line-height: 1.45; }
+.haptic-graph { display: block; width: 100%; overflow: visible; }
+.haptic-graph text { font-size: 11px; fill: var(--soft); }
+.haptic-graph .axis, .haptic-graph .tick { fill: none; stroke: #a9afb7; }
+.haptic-graph .curve { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linejoin: round; }
+.haptic-graph .marker { fill: var(--accent); stroke: #fff; stroke-width: 1.5; }
+
+.label path { fill: none; stroke: #9aa1aa; }
+.label circle { fill: var(--ink); }
+.label .name { font-size: 15px; font-weight: 500; fill: var(--ink); }
+.label .note { font-size: 13px; fill: var(--soft); }
+.label { transition: opacity .2s; pointer-events: auto; cursor: pointer; }
+.force line { stroke-width: 2.5; }
+.force text { font-size: 14px; font-weight: 500; }
+.force-skin { stroke: var(--ink); fill: var(--ink); }
+.force text { stroke: none; }
+
+.guide .dot { fill: #fff; stroke: var(--accent); stroke-width: 3; }
+.guide .pulse { fill: none; stroke: var(--accent); stroke-width: 2; animation: haptic-pulse 2.2s ease-out infinite; }
+@keyframes haptic-pulse { 0% { transform: scale(.6); opacity: .9; } 70%, 100% { transform: scale(2.3); opacity: 0; } }
+.pill { pointer-events: auto; cursor: pointer; }
+.pill rect { fill: #fff; stroke: #b9bfc6; }
+.pill:hover rect { stroke: var(--ink); }
+.pill text { font-size: 14px; font-weight: 500; fill: var(--ink); }
+.finger { pointer-events: none; }
+.finger path { fill: #fff; stroke: var(--ink); stroke-width: 1.1; stroke-linejoin: round; }
+.finger .ripple { fill: rgb(185 79 28 / .22); stroke: var(--accent); stroke-width: 1.5; }
+
+.field path { fill: none; stroke-linejoin: round; }
+.field .halo { stroke: #fff; stroke-width: 3.6; opacity: .5; }
+.field .line { stroke-width: 1.5; }
+.field .head { stroke: #fff; stroke-width: .8; }
+.field-magnet .line { stroke: #2467b8; }
+.field-magnet .head { fill: #2467b8; }
+.field-coil .line { stroke: #c4460a; }
+.field-coil .head { fill: #c4460a; }
+.pole { fill: #fff; font-weight: 500; }
+.haptic-caption {
+  position: absolute; left: 44%; right: 24px; bottom: 100px; margin: 0 auto; max-width: 430px; min-height: 48px;
+  font-size: 15px; line-height: 1.5; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0;
+}
+.haptic-caption b { font-weight: 500; white-space: nowrap; }
+.is-magnet { color: #2467b8; }
+.is-coil { color: #b94309; }
+.is-still .haptic-caption { display: none; }
+
+.haptic-foot {
+  position: absolute; inset: auto 0 0 0; height: 92px; padding: 0 clamp(24px, 6vw, 96px);
+  display: flex; align-items: center; justify-content: space-between; gap: 32px;
+}
+.haptic-tabs { display: flex; gap: 28px; }
+.haptic-tab {
+  position: relative; height: 44px; padding: 0; border: 0; background: none; color: var(--soft);
+  font: 400 16px/1 Roboto, system-ui, sans-serif; cursor: pointer;
+}
+.haptic-tab:hover { color: var(--ink); }
+.haptic-tab[aria-selected=true] { color: var(--ink); }
+.haptic-tab::before { content: ''; position: absolute; inset: auto 0 6px; height: 2px; background: var(--ink); transform: scaleX(0); transition: transform .3s; }
+.haptic-tab[aria-selected=true]::before { transform: none; }
+.haptic :focus-visible { outline: 2px solid #2f6fb0; outline-offset: 3px; }
+.haptic-cite { margin: 0; font-size: 13px; display: flex; gap: 20px; white-space: nowrap; }
+.haptic-cite a { color: var(--soft); text-decoration: none; }
+.haptic-cite a:hover { color: var(--ink); text-decoration: underline; }
+
+@media (max-width: 1080px) { .haptic-foot { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } }
+
+/* Low windows and embeds: tighten the mechanism panel. */
+@media (min-width: 761px) and (max-height: 720px) {
+  .haptic-copy { font-size: 15px; line-height: 1.5; }
+  .haptic-title { margin-bottom: 8px; }
+  .haptic-controls { margin-top: 14px; }
+  .haptic-controls figure { margin-top: 10px; max-width: 270px; }
+  .haptic-hint { margin-top: 10px; }
+}
+
+/* Phones and narrow columns: picture, tabs, buttons, then text. The buttons stay next to the
+   picture, so that what they do can be seen. */
+@media (max-width: 760px) {
+  .haptic { --picture: max(300px, min(50svh, 118vw)); height: auto; min-height: 0; overflow: visible; display: flex; flex-direction: column; }
+  .haptic-canvas, .haptic-labels { inset: 0 0 auto; height: var(--picture); }
+  .haptic-free { position: relative; inset: auto; flex: none; height: var(--picture); margin: 0 10px; }
+  .is-still .haptic-still { left: 0; right: 0; top: 0; width: 100%; height: var(--picture); }
+  .haptic-caption { left: 16px; right: 16px; bottom: auto; top: calc(var(--picture) - 64px); font-size: 14px; line-height: 1.4; }
+  .haptic-foot { display: contents; }
+  .haptic-tabs { order: 1; justify-content: space-between; gap: 0; padding: 0 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 2; }
+  .haptic-tab { font-size: 14px; height: 48px; }
+  .haptic-tab::before { bottom: -1px; }
+  .haptic-panel { order: 2; position: static; width: auto; padding: 0 20px; }
+  .haptic-copy { max-width: none; width: 100%; padding-top: 16px; display: flex; flex-direction: column; }
+  .haptic-title { font-size: 22px; margin-bottom: 8px; }
+  .haptic-copy:not(.is-open, .is-part) .haptic-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .haptic-more { display: block; order: 1; align-self: flex-start; }
+  .haptic-parts { order: 2; }
+  .haptic-parts:not([hidden]) { margin-top: -6px; }
+  .is-part .haptic-more { display: none; }
+  .haptic-made { margin-bottom: 8px; }
+  .haptic-hint { order: 2; margin: 0; }
+  .haptic-controls:not([hidden]) { display: contents; }
+  .haptic-buttons { order: -1; position: sticky; top: 48px; z-index: 1; margin: -16px 0 4px; padding: 12px 0; background: #fff; }
+  .haptic-switch, .haptic-vibrate { height: 44px; }
+  .haptic-controls figure { max-width: none; margin-top: 16px; }
+  .haptic-copy:not(.is-open) .haptic-controls figure { display: none; }
+  .haptic-photo:not([hidden]) { margin-top: 12px; }
+  /* Beside the shortened text, so that the photo is on the first screen. */
+  .haptic-copy:not(.is-open) .haptic-body { flex-direction: row; align-items: flex-start; }
+  .haptic-copy:not(.is-open) .haptic-text { flex: 1; }
+  .haptic-copy:not(.is-open) .haptic-photo:not([hidden]) { display: block; flex: none; width: 128px; margin: 5px 0 0 16px; }
+  .haptic-copy:not(.is-open) .haptic-photo img { width: 100%; }
+  .haptic-copy:not(.is-open) .haptic-photo figcaption { display: none; }
+  .haptic-copy:not(.is-open) .haptic-photo:not([hidden]) + .haptic-text { -webkit-line-clamp: 5; }
+  .haptic-cite { order: 3; padding: 16px 20px 20px; flex-wrap: wrap; gap: 6px 20px; }
+}
+/* Inside a frame on another page (class on <html>). The height comes from the content, never from
+   the window: the window is the frame, and the frame follows the content. */
+.is-embed, .is-embed body { height: auto; }
+.is-embed .haptic { height: 760px; }
+.is-embed .haptic-panel, .is-embed .haptic-foot { padding-left: 0; }
+@media (max-width: 1000px) { .is-embed .haptic { height: 840px; } }
+/* The hand and the skin fade out instead of being cut at the edge of the frame. */
+.is-embed .haptic-canvas { -webkit-mask-image: linear-gradient(to left, transparent, #000 140px); mask-image: linear-gradient(to left, transparent, #000 140px); }
+.haptic-refs { padding: 16px 0 4px; border-top: 1px solid #dcdfe3; font: 400 14px/1.6 Roboto, system-ui, sans-serif; color: #5d636b; }
+.haptic-refs p { margin: 0 0 6px; }
+.haptic-refs a { color: inherit; text-decoration: none; }
+.haptic-refs a:hover, .haptic-refs .haptic-credit a { text-decoration: underline; }
+@media (max-width: 760px) {
+  .is-embed .haptic { --picture: clamp(300px, 112vw, 440px); height: auto; padding-bottom: 20px; }
+  .is-embed .haptic-canvas { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 56px), transparent); }
+  .is-embed .haptic-panel { padding: 0; }
+  .is-embed .haptic-tabs { padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .haptic * { transition: none !important; animation: none !important; } }
