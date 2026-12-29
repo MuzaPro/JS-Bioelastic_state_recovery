@@ -25,6 +25,10 @@ const VIEWS = [
   { az: 0.42, el: 0.92, size: 36, wide: 1.2, x: 0, y: -2, z: 0, explode: 0, cut: 0, conform: 0, hand: 0, patch: 58, units: 1, windows: 0 },
   { az: 0.0, el: 0.52, size: 48, wide: 0.98, x: 0, y: 12, z: -20, explode: 0, cut: 0, conform: 0, hand: 0, patch: 62, units: 1, windows: 1 },
 ];
+// On phones the mechanism sits higher, to leave room for the caption under it.
+const NARROW = { 2: { ...VIEWS[2], size: 9.2, wide: 0.98, y: -0.8 } };
+const narrow = matchMedia('(max-width: 760px)'); // the same width as in haptic.css
+const viewOf = (i) => (narrow.matches && NARROW[i]) || VIEWS[i];
 const KEYS = Object.keys(VIEWS[0]);
 
 const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -82,7 +86,7 @@ async function start() {
     if (i < 0 || i >= STATES.length) return;
     const changed = i !== current;
     from = { ...now };
-    to = VIEWS[i];
+    to = viewOf(i);
     current = i;
     clock = 0;
     length = instant || calm.matches ? 0.001 : from.hand && to.hand && from.hand !== to.hand ? 2.6 : 1.8;
@@ -105,6 +109,14 @@ async function start() {
   // ---------- text ----------
   const tabs = [...document.querySelectorAll('.haptic-tab')];
   const copy = $('.haptic-copy');
+  // Phones show the first lines of the text; the button opens the rest.
+  const more = $('.haptic-more');
+  function expand(open) {
+    copy.classList.toggle('is-open', open);
+    more.setAttribute('aria-expanded', open);
+    more.textContent = open ? 'Show less' : 'Read more';
+  }
+  more.addEventListener('click', () => expand(!copy.classList.contains('is-open')));
   function paintText(change, focus) {
     const s = STATES[current];
     tabs.forEach((t, i) => {
@@ -117,6 +129,7 @@ async function start() {
     copy.classList.add('is-changing');
     clearTimeout(paintText.t);
     paintText.t = setTimeout(() => {
+      expand(false);
       $('.haptic-title').textContent = s.title;
       $('.haptic-text').textContent = s.text;
       $('.haptic-hint').textContent = s.hint;
@@ -312,6 +325,7 @@ async function start() {
     wake();
   }
   new ResizeObserver(measure).observe(root);
+  narrow.addEventListener('change', () => go(current, { instant: true }));
   new IntersectionObserver(([e]) => {
     onScreen = e.isIntersecting;
     if (onScreen) wake();
