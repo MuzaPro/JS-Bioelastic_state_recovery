@@ -20,6 +20,7 @@ It must be served over http(s); it does not open from a double-click.
 ## Change it
 
 - Text: `src/content.js`. The titles and paragraphs are the ones on flavinlab.io/research. The descriptions of the pieces are ours, after the paper.
+- Photo: `assets/neck.jpg` is Matthew Flavin's, from flavinlab.io/research. It is shown on the first slide.
 - Look: `haptic.css`, and the light in `src/stage.js`.
 - After changing anything in `src/`: `npm install`, then `npm run build`.
 

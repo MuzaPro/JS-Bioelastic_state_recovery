@@ -191,6 +191,7 @@ async function start() {
       $('.haptic-made').textContent = p ? p.made : '';
       $('.haptic-made').hidden = !p;
       $('.haptic-text').textContent = p ? p.text : s.text;
+      $('.haptic-photo').hidden = s.id !== 'intro';
       $('.haptic-parts').hidden = s.id !== 'design';
       $('.haptic-overview').hidden = !p;
       $('.haptic-next').textContent = p ? 'Next piece' : 'Go through the pieces';
