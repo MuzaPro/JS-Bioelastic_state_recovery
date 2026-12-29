@@ -7,7 +7,7 @@ import { makeActuator, MAX } from './actuator.js';
 import { makeOverlay } from './overlay.js';
 import { makeGraph } from './graph.js';
 import { loadField, makeFieldView } from './field.js';
-import { STATES, LABELS } from './content.js';
+import { STATES, LABELS, PARTS } from './content.js';
 import { makeGuide, press, part } from './guide.js';
 
 const $ = (s) => document.querySelector(s);
@@ -53,11 +53,10 @@ async function start() {
 
   const actuator = makeActuator();
   const fieldView = makeFieldView($('.haptic-labels'), field);
-  const overlay = makeOverlay($('.haptic-labels'));
+  const overlay = makeOverlay($('.haptic-labels'), { onPick: (p) => { guide.done(); pick(p === picked ? null : p); } });
   const graph = makeGraph($('.haptic-graph'));
 
   // What the finger shows in each view, and where. Times in seconds.
-  const FRONT = UNITS.reduce((b, u, i) => (u.c === 0 && u.z > UNITS[b].z ? i : b), 0);
   const swing = (t) => Math.sin(part(t, 0.6, 2.8) * Math.PI * 2);
   const SWING = 58; // px
   const tap = (t) => ({ down: press(t, 0.75, 1.15) });
@@ -72,12 +71,12 @@ async function start() {
       act: () => go(1),
     },
     {
-      label: `${Click} a part`, offset: [0, -34], length: 2.8,
+      label: 'Press a piece to learn more', offset: [0, -34], length: 2.8,
       at: (v) => v.set(0, 2, 3).add(device.parts.coil.position),
       play: (t) => { hoverPart = t > 0.85 && t < 2.3 ? 'coil' : null; },
       end: () => { hoverPart = null; },
       move: tap,
-      act: () => { hoverPart = 'coil'; wake(); },
+      act: () => pick('coil'),
     },
     {
       label: 'Drag down', offset: [0, 150], offsetSmall: [0, 96], length: 3,
@@ -92,14 +91,7 @@ async function start() {
       move: (t) => ({ down: press(t, 0.45, 2) }),
       act: () => actuator.toggle(),
     },
-    {
-      label: `${Click} any unit`, offset: [0, 66], length: 2.4,
-      at: (v) => v.set(UNITS[FRONT].x, 6.5, UNITS[FRONT].z),
-      play: (t) => { goal[FRONT] = t > 0.85 && t < 1.7 ? 1 : 0; },
-      end: () => { goal[FRONT] = 0; },
-      move: tap,
-      act: () => { goal[FRONT] = 1; wake(); },
-    },
+    null, // the array is only looked at
     {
       label: `${Click} a window`, offset: [0, -30], length: 1.9,
       at: (v) => windows.panes[2].g.getWorldPosition(v),
@@ -123,6 +115,7 @@ async function start() {
   const goal = UNITS.map(() => 0);
   let cue = null;
   let hoverPart = null;
+  let picked = null; // the part being read about
   let hoverWindow = -1;
   const fade = {};
   Object.keys(device.parts).forEach((k) => { fade[k] = 0; });
@@ -150,7 +143,7 @@ async function start() {
     clock = 0;
     length = instant || calm.matches ? 0.001 : from.hand && to.hand && from.hand !== to.hand ? 2.6 : 1.8;
     turn.tx = turn.ty = 0;
-    hoverPart = null;
+    hoverPart = picked = null;
     hoverWindow = -1;
     if (i !== 2) {
       actuator.vibrating = false;
@@ -183,19 +176,46 @@ async function start() {
       if (i === current && focus) t.focus({ preventScroll: true });
     });
     root.dataset.state = s.id;
-    if (!change) return;
+    if (change) swap();
+  }
+  // Fades to the text of the part being read about, or else of the view.
+  function swap() {
+    const s = STATES[current];
+    const p = PARTS.find((q) => q.part === picked);
     copy.classList.add('is-changing');
     clearTimeout(paintText.t);
     paintText.t = setTimeout(() => {
       expand(false);
-      $('.haptic-title').textContent = s.title;
-      $('.haptic-text').textContent = s.text;
+      copy.classList.toggle('is-part', !!p);
+      $('.haptic-title').textContent = p ? p.name : s.title;
+      $('.haptic-made').textContent = p ? p.made : '';
+      $('.haptic-made').hidden = !p;
+      $('.haptic-text').textContent = p ? p.text : s.text;
+      $('.haptic-parts').hidden = s.id !== 'design';
+      $('.haptic-overview').hidden = !p;
+      $('.haptic-next').textContent = p ? 'Next piece' : 'Go through the pieces';
+      $('.haptic-hint').hidden = !!p || !s.hint;
       $('.haptic-hint').textContent = say(s.hint);
       $('.haptic-controls').hidden = s.id !== 'mechanism';
       copy.classList.remove('is-changing');
       measure();
-    }, calm.matches ? 0 : 260);
+    }, calm.matches ? 0 : p || copy.classList.contains('is-part') ? 160 : 260);
   }
+  function pick(part) {
+    if (current !== 1 || part === picked) return;
+    picked = part;
+    swap();
+    wake();
+  }
+  $('.haptic-overview').addEventListener('click', () => {
+    pick(null);
+    $('.haptic-next').focus({ preventScroll: true });
+  });
+  $('.haptic-next').addEventListener('click', () => {
+    guide.done();
+    pick(PARTS[(PARTS.findIndex((q) => q.part === picked) + 1) % PARTS.length].part);
+  });
+  root.addEventListener('keydown', (e) => { if (e.key === 'Escape') pick(null); });
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => i !== current && go(i));
     t.addEventListener('keydown', (e) => {
@@ -270,14 +290,8 @@ async function start() {
   const point = new THREE.Vector2();
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 9, 24), new THREE.MeshBasicMaterial());
   grip.position.y = 2.6;
-  const spots = UNITS.map((u, i) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(5.4, 12, 8), grip.material);
-    m.position.set(u.x, 3, u.z);
-    m.userData.unit = i;
-    return m;
-  });
   const near = new THREE.Mesh(new THREE.SphereGeometry(12, 12, 8), grip.material);
-  [grip, near, ...spots].forEach((m) => m.updateMatrixWorld());
+  [grip, near].forEach((m) => m.updateMatrixWorld());
   const cast = (e, list, deep = false) => {
     const b = canvas.getBoundingClientRect();
     point.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2);
@@ -288,13 +302,10 @@ async function start() {
     if (current === 0) return cast(e, [near]) ? { open: true } : null;
     if (current === 1) {
       const m = cast(e, device.meshes);
-      return m && m.userData.part !== 'adhesive' ? { part: m.userData.part } : null;
+      return m ? { part: m.userData.part } : null;
     }
     if (current === 2) return cast(e, [grip]) ? { grip: true } : null;
-    if (current === 3) {
-      const m = cast(e, spots);
-      return m ? { unit: m.userData.unit } : null;
-    }
+    if (current === 3) return null;
     const m = cast(e, windows.panes.map((p) => p.pane));
     return m ? { window: m.userData.window.row * 3 + m.userData.window.col } : null;
   };
@@ -311,7 +322,7 @@ async function start() {
     if (!drag || drag.id !== e.pointerId) {
       if (e.pointerType === 'touch') return;
       const hit = target(e);
-      canvas.style.cursor = !hit ? 'grab' : hit.grip ? 'ns-resize' : hit.part ? 'default' : 'pointer';
+      canvas.style.cursor = !hit ? 'grab' : hit.grip ? 'ns-resize' : 'pointer';
       const p = hit?.part ?? null;
       const w = hit?.window ?? -1;
       if (p !== hoverPart || w !== hoverWindow) {
@@ -344,11 +355,11 @@ async function start() {
     const { hit, moved } = drag;
     drag = null;
     actuator.held = false;
+    if (act && !moved && !hit) pick(null);
     if (act && !moved && hit) {
       if (hit.open) go(1);
       if (hit.grip && actuator.pulse <= 0) actuator.toggle();
-      if (hit.part) hoverPart = hoverPart === hit.part && e.pointerType === 'touch' ? null : hit.part;
-      if (hit.unit !== undefined) goal[hit.unit] = goal[hit.unit] ? 0 : 1;
+      if (hit.part) pick(hit.part === picked ? null : hit.part);
       if (hit.window !== undefined) send(hit.window);
     }
     wake();
@@ -414,11 +425,12 @@ async function start() {
   const accent = new THREE.Color(ACCENT);
   const black = new THREE.Color(0);
   const capDark = mat.membrane.color.clone();
+  const shownPart = () => hoverPart || picked;
   function highlight(dt) {
     // The part pointed at keeps its colour, the others step back towards white.
     let busy = false;
     for (const k in fade) {
-      const want = current === 1 && hoverPart && hoverPart !== k ? 1 : 0;
+      const want = current === 1 && shownPart() && shownPart() !== k ? 1 : 0;
       const d = want - fade[k];
       if (Math.abs(d) > 0.004) {
         fade[k] += d * Math.min(1, dt * 10);
@@ -467,7 +479,7 @@ async function start() {
       parts: device.parts,
       labels: LABELS.design,
       show,
-      focus: hoverPart,
+      focus: shownPart(),
       forces: force && {
         show: force,
         // Schematic.

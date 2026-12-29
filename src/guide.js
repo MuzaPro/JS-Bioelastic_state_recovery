@@ -1,4 +1,4 @@
-// Shows what can be done in each view. A marker and a short label sit on the model where the
+// Shows what can be done in a view; a view without a script has no guide. A marker and a short label sit on the model where the
 // action is. A finger makes the gesture once or twice, and the model answers it. All of it goes
 // away for good in a view as soon as the visitor has done something there.
 import * as THREE from 'three';
@@ -39,7 +39,7 @@ export function makeGuide(svg, scripts, { calm }) {
   const v = new THREE.Vector3();
 
   function stop() {
-    if (playing) scripts[i].end?.();
+    if (playing) scripts[i]?.end?.();
     playing = false;
   }
   pill.addEventListener('click', () => {
@@ -55,7 +55,7 @@ export function makeGuide(svg, scripts, { calm }) {
       t = -FIRST;
       shown = 0;
       seen = 0;
-      words.textContent = scripts[i].label;
+      words.textContent = scripts[i]?.label ?? '';
       half = 0;
     },
     // The visitor has taken over.
@@ -63,10 +63,10 @@ export function makeGuide(svg, scripts, { calm }) {
       used.add(i);
       stop();
     },
-    get waiting() { return !used.has(i) && !calm.matches && shown < SHOWINGS; },
+    get waiting() { return !!scripts[i] && !used.has(i) && !calm.matches && shown < SHOWINGS; },
     // Returns true while the gesture moves the model.
     step(dt, ready) {
-      if (!ready || used.has(i)) return false;
+      if (!ready || !scripts[i] || used.has(i)) return false;
       seen = Math.min(1, seen + dt * 3);
       if (!guide.waiting) return false;
       const s = scripts[i];
@@ -86,7 +86,7 @@ export function makeGuide(svg, scripts, { calm }) {
       return true;
     },
     draw({ camera, layout }) {
-      const on = !used.has(i) && seen > 0;
+      const on = !!scripts[i] && !used.has(i) && seen > 0;
       root.style.display = on ? '' : 'none';
       if (!on) return;
       root.style.opacity = seen;

@@ -38,7 +38,15 @@ html, body { margin: 0; height: 100%; background: #fff; }
 .haptic-copy.is-changing { opacity: 0; }
 .haptic-title { margin: 0 0 14px; font-size: clamp(26px, 2.5vw, 36px); line-height: 1.18; font-weight: 500; letter-spacing: -.01em; text-wrap: balance; }
 .haptic-text { margin: 0; text-wrap: pretty; }
+.is-part .haptic-title { margin-bottom: 4px; }
+.haptic-made { margin: 0 0 14px; font-size: 15px; color: var(--soft); }
+.haptic-parts:not([hidden]) { display: flex; gap: 24px; margin-top: 10px; }
 .haptic-more { display: none; }
+.haptic-parts button, .haptic-more {
+  height: 44px; padding: 0; border: 0; background: none; color: var(--ink);
+  font: 500 15px/1 Roboto, system-ui, sans-serif; text-decoration: underline; text-decoration-color: #a9afb7; text-underline-offset: 4px; cursor: pointer;
+}
+.haptic-parts button:hover, .haptic-more:hover { text-decoration-color: currentColor; }
 .haptic-hint { margin: 16px 0 0; padding-left: 12px; border-left: 2px solid var(--accent); font-size: 15px; line-height: 1.45; color: var(--ink); }
 
 .haptic-controls { margin-top: 22px; }
@@ -67,7 +75,7 @@ html, body { margin: 0; height: 100%; background: #fff; }
 .label circle { fill: var(--ink); }
 .label .name { font-size: 15px; font-weight: 500; fill: var(--ink); }
 .label .note { font-size: 13px; fill: var(--soft); }
-.label { transition: opacity .2s; }
+.label { transition: opacity .2s; pointer-events: auto; cursor: pointer; }
 .force line { stroke-width: 2.5; }
 .force text { font-size: 14px; font-weight: 500; }
 .force-skin { stroke: var(--ink); fill: var(--ink); }
@@ -146,11 +154,12 @@ html, body { margin: 0; height: 100%; background: #fff; }
   .haptic-panel { order: 2; position: static; width: auto; padding: 0 20px; }
   .haptic-copy { max-width: none; width: 100%; padding-top: 16px; display: flex; flex-direction: column; }
   .haptic-title { font-size: 22px; margin-bottom: 8px; }
-  .haptic-copy:not(.is-open) .haptic-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-  .haptic-more {
-    display: block; order: 1; align-self: flex-start; height: 44px; padding: 0; border: 0; background: none;
-    color: var(--ink); font: 500 15px/1 Roboto, system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
-  }
+  .haptic-copy:not(.is-open, .is-part) .haptic-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .haptic-more { display: block; order: 1; align-self: flex-start; }
+  .haptic-parts { order: 2; }
+  .haptic-parts:not([hidden]) { margin-top: -6px; }
+  .is-part .haptic-more { display: none; }
+  .haptic-made { margin-bottom: 8px; }
   .haptic-hint { order: 2; margin: 0; }
   .haptic-controls:not([hidden]) { display: contents; }
   .haptic-buttons { order: -1; position: sticky; top: 48px; z-index: 1; margin: -16px 0 4px; padding: 12px 0; background: #fff; }

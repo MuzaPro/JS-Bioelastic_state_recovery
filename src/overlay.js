@@ -9,7 +9,7 @@ const el = (name, parent, attrs = {}) => {
   return e;
 };
 
-export function makeOverlay(svg) {
+export function makeOverlay(svg, { onPick } = {}) {
   const marks = [];
   const p = new THREE.Vector3();
   const q = new THREE.Vector3();
@@ -41,6 +41,7 @@ export function makeOverlay(svg) {
         if (!marks[i]) {
           const g = el('g', svg, { class: 'label' });
           svg.prepend(g); // under the guide
+          g.addEventListener('click', () => onPick?.(l.part));
           marks[i] = { g, line: el('path', g), dot: el('circle', g, { r: 2 }), name: el('text', g, { class: 'name' }), note: el('text', g, { class: 'note' }) };
           marks[i].name.textContent = l.name;
           marks[i].note.textContent = l.note;
