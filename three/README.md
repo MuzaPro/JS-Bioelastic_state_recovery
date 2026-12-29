@@ -8,7 +8,7 @@ Copy `index.html`, `haptic.js`, `haptic.css`, `LICENSES.txt` and `assets/` into 
 
 ```html
 <iframe src="/haptic/" title="Interactive model of the bioelastic haptic transducer"
-        style="width:100%;height:min(820px,100svh);border:0" loading="lazy"></iframe>
+        style="width:100%;height:clamp(690px,100svh,820px);border:0" loading="lazy"></iframe>
 ```
 
 Add `#design`, `#mechanism`, `#layout` or `#use` to the address to open on that view.
@@ -16,7 +16,7 @@ It must be served over http(s); it does not open from a double-click.
 
 ## Change it
 
-- Text: `src/content.js`. The place in the paper is noted beside each part.
+- Text: `src/content.js`. The titles and paragraphs are the ones on flavinlab.io/research.
 - Look: `haptic.css`, and the light in `src/stage.js`.
 - After changing anything in `src/`: `npm install`, then `npm run build`.
 

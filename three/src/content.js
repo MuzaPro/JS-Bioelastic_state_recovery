@@ -1,44 +1,39 @@
-// All text on the page. Every number is from Flavin et al., Nature (2024),
-// doi.org/10.1038/s41586-024-08155-9; the place in the paper is noted beside it.
+// Titles and paragraphs are Matthew Flavin's own, word for word, from flavinlab.io/research
+// (read 2026-12-29). Labels, hints and the graph follow the paper, doi.org/10.1038/s41586-024-08155-9.
 export const STATES = [
   {
     id: 'intro',
     tab: 'Intro',
-    title: 'Bioelastic haptic transducer',
-    // Abstract; "Design principles, biomechanical integration and bistable operation"
-    text: 'Skin that is pressed stores elastic energy. This transducer recovers it. A small magnetic armature presses into the skin and stays there without power, and the energy stored in the skin helps to push it back. Current flows only when the device changes state.',
+    title: 'Multisensory Haptic Engagement',
+    text: 'Just as our eyes can combine red, green, and blue hues to produce color vision, our skin can perceive physical contact through the coordination of multiple discrete receptors. We have demonstrated a small-scale transducer capable of selectively engaging independent classes of mechanoreceptors. Untethered arrays of these transducers connect wirelessly to LiDAR as the basis for a visual sensory substitution system.',
     hint: 'Drag to turn. Select the device to open it.',
   },
   {
     id: 'design',
     tab: 'Design',
-    title: 'Three parts, completed by skin',
-    // Fig. 2a, Extended Data Fig. 1
-    text: 'The core holds a copper coil in a soft-magnetic iron–cobalt shell. The armature carries a permanent magnet and a titanium rod that meets the skin. A magnetic elastomer diaphragm closes the top. The skin itself is the spring.',
+    title: 'Leveraging the Skin as a Mechanical Element',
+    text: 'Most people are familiar with vibration actuators, which can be found in video game controllers and smartphones. Along with vibration, our approach can deliver skin indentation and twisting. By analogy, this is like going from black-and-white to color TV.',
     hint: 'Point at or tap a part to single it out.',
   },
   {
     id: 'mechanism',
     tab: 'Mechanism',
-    title: 'Two stable states',
-    // Fig. 2b; "In the compressed state…", "In the relaxed state…"
-    text: 'In the compressed state, the magnet holds the armature down against the skin. A current pulse in the coil weakens that hold, and the skin pushes the armature up. A pulse of opposite polarity drives it down again. Neither state needs power to persist.',
+    title: 'Large Forces and Multiple Sensations',
+    text: 'Current haptic technologies capable of delivering sensations of pressing and twisting are bulky or tethered to large external power supplies. We solve this problem with a bistable mechanism that recovers energy stored in skin, rather than fighting against it. Along with the skin’s natural bioelasticity, bistable operation is enabled through the use of materials with special magnetic and mechanical properties.',
     hint: 'Or drag the armature and let go.',
   },
   {
     id: 'layout',
     tab: 'Layout',
-    title: 'Nineteen units in a flexible array',
-    // "Self-sensing from a wireless, battery-powered array"; Fig. 4b
-    text: 'The units sit 13 mm apart, joined by serpentine interconnects that bend and stretch with the skin. Each one senses its own state through the inductance of its coil. A Bluetooth controller and a 500 mAh battery make the array wireless.',
+    title: 'Spatially Resolved Patterns of Multimodal Stimuli',
+    text: 'Multiple transducers integrate into flexible arrays capable of rendering complex spatial patterns across the skin. An embedded processor controls all communications on the array, and it controls all wireless communications with external sensors. A compact, internal battery powers the entire array for hours of continuous operation. This scalable architecture enables applications ranging from sensory substitution for the visually impaired to immersive virtual reality interfaces.',
     hint: 'Select any unit to press it.',
   },
   {
     id: 'use',
     tab: 'Utilization',
-    title: 'Feeling an obstacle ahead',
-    // Fig. 4f, 4i; Methods, "Visual sensory substitution system and task"
-    text: 'Worn on the back of the neck, the array relays what lies ahead. A phone’s LiDAR scanner watches six windows, set 2.5 m ahead in the study. An object crossing one sends a wave of indentation through the matching columns: upward for the top row, downward for the bottom. Blindfolded participants named the right window in 81.8% of trials (n = 7).',
+    title: 'Sensory Substitution and Augmentation',
+    text: 'User studies demonstrate the transducer’s ability to create distinguishable tactile sensations with high spatial and temporal resolution. Participants successfully identified complex patterns rendered by the haptic array with over 95% accuracy after minimal training. The device’s energy-efficient operation allows for extended use without discomfort or skin irritation. This technology opens new possibilities for human-machine interfaces, sensory augmentation, and medical applications requiring precise tactile feedback.',
     hint: 'Select a window.',
   },
 ];
